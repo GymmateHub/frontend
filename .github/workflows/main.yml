@@ -14,6 +14,8 @@ env:
 jobs:
   build-and-lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js
@@ -25,6 +27,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Test
+        run: npx vitest run
       - name: Build
         run: npm run build
 
@@ -85,6 +89,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: docker
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DOKPLOY_APP_ID != ''
+    permissions:
+      contents: read
     steps:
       - name: Redeploy on Dokploy
         env:
@@ -92,8 +98,9 @@ jobs:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           APP_ID: ${{ vars.DOKPLOY_APP_ID }}
         run: |
-          curl -sS --fail-with-body -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
-            -H "accept: application/json" \
-            -H "x-api-key: $DOKPLOY_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d "{\"applicationId\": \"$APP_ID\"}"
+          jq -n --arg appId "$APP_ID" '{applicationId: $appId}' | \
+            curl -sS --fail-with-body -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
+              -H "accept: application/json" \
+              -H "x-api-key: $DOKPLOY_API_KEY" \
+              -H "Content-Type: application/json" \
+              --data-binary @-

@@ -19,6 +19,7 @@ const API_TIMEOUT = 30000; // 30 seconds
 const ACCESS_TOKEN_KEY = "gymmate_access_token";
 const REFRESH_TOKEN_KEY = "gymmate_refresh_token";
 const CURRENT_GYM_KEY = "gymmate_current_gym";
+const USER_KEY = "gymmate_user";
 
 /**
  * Standard API Response wrapper
@@ -77,6 +78,7 @@ export const tokenStorage = {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(CURRENT_GYM_KEY);
+    localStorage.removeItem(USER_KEY);
   },
 };
 
@@ -95,8 +97,13 @@ const apiClient: AxiosInstance = axios.create({
 /** The organisation a platform admin is acting inside, from the stored user. */
 const currentActingOrgId = (): string | null => {
   try {
-    const raw = localStorage.getItem("gymmate_user");
-    return raw ? JSON.parse(raw)?.actingOrg?.id ?? null : null;
+    const raw = localStorage.getItem(USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.permissions) || !parsed.permissions.includes("platform:admin")) {
+      return null;
+    }
+    return parsed?.actingOrg?.id ?? null;
   } catch {
     return null;
   }
@@ -136,10 +143,24 @@ apiClient.interceptors.request.use(
  * Response interceptor - Handle errors and token refresh
  */
 let isRefreshing = false;
+let activeRefreshPromise: Promise<string | null> | null = null;
 let failedQueue: Array<{
   resolve: (value?: unknown) => void;
   reject: (reason?: unknown) => void;
 }> = [];
+
+/**
+ * Waits for any in-flight token refresh before mutating session tokens (e.g. switchGym).
+ */
+export const waitForPendingRefresh = async (): Promise<void> => {
+  if (activeRefreshPromise) {
+    try {
+      await activeRefreshPromise;
+    } catch {
+      // Ignore refresh failure here; caller handles its own request outcome.
+    }
+  }
+};
 
 const processQueue = (
   error: AxiosError | null,
@@ -164,6 +185,8 @@ const AUTH_401_EXEMPT_PATHS = [
   "/auth/refresh",
   "/auth/register",
   "/auth/password-reset",
+  "/auth/change-password",
+  "/auth/invite",
 ];
 
 const isAuth401Exempt = (url?: string): boolean =>
@@ -176,17 +199,12 @@ apiClient.interceptors.response.use(
       _retry?: boolean;
     };
 
-    // Handle 401 Unauthorized or unauthenticated token expiration - Token refresh
-    const isUnauthenticated =
-      error.response?.status === 401 ||
-      (error.response?.status === 403 &&
-        (error.response?.data?.message?.toLowerCase().includes("unauthorized") ||
-         error.response?.data?.message?.toLowerCase().includes("jwt") ||
-         error.response?.data?.message?.toLowerCase().includes("token") ||
-         error.response?.data?.message?.toLowerCase().includes("expired")));
+    // Trigger token refresh strictly on 401 Unauthorized for non-exempt routes.
+    const isUnauthenticated = error.response?.status === 401;
 
     if (
       isUnauthenticated &&
+      originalRequest &&
       !originalRequest._retry &&
       !isAuth401Exempt(originalRequest.url)
     ) {
@@ -203,9 +221,6 @@ apiClient.interceptors.response.use(
           .catch((err) => Promise.reject(err));
       }
 
-      originalRequest._retry = true;
-      isRefreshing = true;
-
       const refreshToken = tokenStorage.getRefreshToken();
       if (!refreshToken) {
         tokenStorage.clearAll();
@@ -213,52 +228,55 @@ apiClient.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      try {
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refreshToken,
-        });
+      originalRequest._retry = true;
+      isRefreshing = true;
 
-        const { accessToken, refreshToken: newRefreshToken } =
-          response.data.data;
-        tokenStorage.setAccessToken(accessToken);
-        if (newRefreshToken) {
-          tokenStorage.setRefreshToken(newRefreshToken);
+      activeRefreshPromise = (async () => {
+        try {
+          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+            refreshToken,
+          });
+
+          const { accessToken, refreshToken: newRefreshToken } =
+            response.data.data;
+          tokenStorage.setAccessToken(accessToken);
+          if (newRefreshToken) {
+            tokenStorage.setRefreshToken(newRefreshToken);
+          }
+
+          processQueue(null, accessToken);
+          return accessToken as string;
+        } catch (refreshError) {
+          processQueue(refreshError as AxiosError, null);
+          tokenStorage.clearAll();
+          window.location.href = "/login";
+          throw refreshError;
+        } finally {
+          isRefreshing = false;
+          activeRefreshPromise = null;
         }
+      })();
 
-        processQueue(null, accessToken);
-
+      try {
+        const accessToken = await activeRefreshPromise;
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError as AxiosError, null);
-        tokenStorage.clearAll();
-        window.location.href = "/login";
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
-    // Handle 403 Forbidden
+    // Handle 403 Forbidden (avoid logging full payloads or Axios config containing headers)
     if (error.response?.status === 403) {
-      console.error("Access forbidden:", error.response.data.message);
-    }
-
-    // Handle 404 Not Found
-    if (error.response?.status === 404) {
-      console.error("Resource not found:", error.response.data.message);
-    }
-
-    // Handle 422 Validation Error
-    if (error.response?.status === 422) {
-      console.error("Validation error:", error.response.data);
-    }
-
-    // Handle 500 Server Error
-    if (error.response?.status === 500) {
-      console.error("Server error:", error.response.data.message);
+      console.error("Access forbidden:", error.response.data?.message ?? "Forbidden");
+    } else if (error.response?.status === 404) {
+      console.error("Resource not found:", error.response.data?.message ?? "Not found");
+    } else if (error.response?.status === 422) {
+      console.error("Validation error:", error.response.data?.message ?? "Validation failed");
+    } else if (error.response?.status === 500) {
+      console.error("Server error:", error.response.data?.message ?? "Internal server error");
     }
 
     // Surface the API's own message ("Gym ID is required…") instead of axios'

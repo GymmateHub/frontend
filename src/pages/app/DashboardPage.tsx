@@ -60,7 +60,7 @@ export default function DashboardPage() {
     { title: "Record Point of Sale", description: "Ring up retail or drink purchases", icon: ShoppingCart, color: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400", path: "/pos" },
     { title: "Add Retail Inventory", description: "Update retail stock and products", icon: Package, color: "bg-purple-50 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400", path: "/inventory" },
     { title: "Add Gym Equipment", description: "Register equipment for tracking", icon: Building2, color: "bg-orange-50 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400", path: "/equipment" },
-    { title: "Add Membership Plan", description: "Create custom pricing tiers", icon: CreditCard, color: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400", path: "/membership-plans" },
+    { title: "Add Membership Plan", description: "Create custom pricing tiers", icon: CreditCard, color: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400", path: "/plans" },
   ];
 
   return (

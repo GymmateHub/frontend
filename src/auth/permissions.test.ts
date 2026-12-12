@@ -38,6 +38,12 @@ describe("canAccess", () => {
     expect(canAccess({ role: "GYM_OWNER" }, "/dashboard")).toBe(false);
   });
 
+  it("denies unmapped routes by default (fail-closed)", () => {
+    expect(canAccess(owner, "/unmapped-route")).toBe(false);
+    expect(canAccess(superAdmin, "/unmapped-route")).toBe(false);
+    expect(canAccess(member, "/membership-plans")).toBe(false);
+  });
+
   it("keeps a platform admin on platform screens until they act as an organisation", () => {
     expect(canAccess(superAdmin, "/tenant-management")).toBe(true);
     expect(canAccess(superAdmin, "/message-templates")).toBe(true);

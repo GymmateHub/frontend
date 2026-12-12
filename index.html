@@ -19,9 +19,7 @@
     <meta property="og:image" content="https://gymmatehub.com/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- Apply the saved theme before first paint so dark-mode users don't see a light flash. -->
-    <script>
-      try { if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
     <!-- Without JavaScript, show prerendered content that would otherwise wait for its entrance animation. -->
     <noscript><style>#root [style*="opacity:0"] { opacity: 1 !important; transform: none !important; }</style></noscript>
   </head>

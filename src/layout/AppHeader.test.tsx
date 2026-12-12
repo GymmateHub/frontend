@@ -15,6 +15,34 @@ vi.mock("../context/SidebarContext", () => ({
 vi.mock("../components/common/ThemeToggleButton", () => ({ ThemeToggleButton: () => null }));
 vi.mock("../components/header/NotificationDropdown", () => ({ default: () => null }));
 vi.mock("../components/header/UserDropdown", () => ({ default: () => null }));
+const mockAuthState = vi.hoisted(() => ({
+  user: {
+    userId: "u-1",
+    email: "owner@gym.test",
+    firstName: "Ada",
+    lastName: "Owner",
+    role: "GYM_OWNER",
+    organisationId: "org-1",
+    gymId: "gym-1",
+    permissions: [
+      "org:view",
+      "org:manage",
+      "org:billing",
+      "members:view",
+      "leads:manage",
+      "plans:manage",
+      "classes:manage",
+      "bookings:manage",
+      "pos:operate",
+      "inventory:manage",
+      "analytics:view",
+      "notifications:view",
+    ],
+  },
+}));
+vi.mock("../auth/auth.store", () => ({
+  useAuth: () => mockAuthState,
+}));
 
 beforeEach(() => vi.clearAllMocks());
 

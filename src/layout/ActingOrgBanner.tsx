@@ -1,5 +1,6 @@
 import { ShieldAlert } from "lucide-react";
 import { useAuth } from "../auth/auth.store";
+import { hasPermission, PERMISSIONS } from "../auth/permissions";
 
 /**
  * Shown while a platform admin acts inside an organisation. Every request in this mode carries
@@ -7,7 +8,7 @@ import { useAuth } from "../auth/auth.store";
  */
 export default function ActingOrgBanner() {
   const { user, stopActing } = useAuth();
-  if (!user?.actingOrg) return null;
+  if (!hasPermission(user, PERMISSIONS.PLATFORM_ADMIN) || !user?.actingOrg) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-warning-50 px-4 py-2.5 text-sm text-warning-800 dark:bg-warning-500/10 dark:text-warning-300 md:px-6">
       <span className="flex items-center gap-2">

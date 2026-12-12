@@ -1,5 +1,5 @@
 # Multi-stage build for React/Vite application
-FROM node:20-alpine AS builder
+FROM node:20.19-alpine AS builder
 
 # Set working directory
 WORKDIR /app
@@ -25,9 +25,10 @@ ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN npm run build
 
 # Runtime stage with Nginx
-FROM nginx:alpine
+FROM nginx:1.27-alpine
 
-# Copy custom Nginx configuration
+# Copy custom Nginx configuration and security headers
+COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copy the built assets from the builder stage

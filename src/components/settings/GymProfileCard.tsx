@@ -3,6 +3,7 @@ import { Building2, Loader2, Save, Upload } from "lucide-react";
 import type { GymResponse } from "../../features/gyms/gyms.api";
 import { useUpdateGym } from "../../features/gyms/gyms.hooks";
 import { useToast } from "../../hooks/use-toast";
+import { sanitizeExternalUrl } from "../../utils/url";
 import { cardClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "./styles";
 
 export const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -56,6 +57,18 @@ export default function GymProfileCard({ gym }: { gym: GymResponse }) {
 
   const handleSave = async () => {
     if (!canSave) return;
+    const rawLogo = logoUrl.trim();
+    const safeLogoUrl = rawLogo
+      ? sanitizeExternalUrl(rawLogo, { allowHttpInDev: import.meta.env.DEV })
+      : undefined;
+    if (rawLogo && !safeLogoUrl) {
+      toast({
+        title: "Invalid logo URL",
+        description: "Logo URL must start with https://",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       await updateGym.mutateAsync({
         id: gym.id,
@@ -73,7 +86,7 @@ export default function GymProfileCard({ gym }: { gym: GymResponse }) {
           postalCode: gym.address?.postalCode ?? undefined,
           country: gym.address?.country ?? undefined,
           currency,
-          logoUrl: logoUrl.trim() || undefined,
+          logoUrl: safeLogoUrl ?? undefined,
         },
       });
     } catch {
@@ -81,7 +94,9 @@ export default function GymProfileCard({ gym }: { gym: GymResponse }) {
     }
   };
 
-  const shownLogo = logoPreview ?? (logoUrl.trim() || null);
+  const shownLogo =
+    sanitizeExternalUrl(logoPreview, { allowBlob: true, allowHttpInDev: import.meta.env.DEV }) ??
+    sanitizeExternalUrl(logoUrl, { allowHttpInDev: import.meta.env.DEV });
 
   return (
     <section className={cardClass} aria-labelledby="gym-profile-heading">
