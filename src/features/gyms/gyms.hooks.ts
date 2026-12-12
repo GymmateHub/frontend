@@ -49,9 +49,10 @@ export const useGyms = () => {
 /**
  * Fetch my gyms (for owners)
  */
-export const useMyGyms = () => {
+export const useMyGyms = (enabled = true) => {
   return useQuery({
     queryKey: gymKeys.myGyms(),
+    enabled,
     queryFn: async () => {
       const response = await gymsAPI.getMyGyms();
       return response.data;

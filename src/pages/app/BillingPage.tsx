@@ -10,6 +10,7 @@ import {
   useRemovePaymentMethod,
 } from "../../features/billing";
 import { formatCurrency } from "../../utils/currency";
+import { sanitizeExternalUrl } from "../../utils/url";
 
 const cardClass = "rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03]";
 
@@ -192,7 +193,7 @@ export default function BillingPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
                   {invoices.map((invoice) => {
-                    const link = invoice.invoicePdfUrl ?? invoice.hostedInvoiceUrl;
+                    const link = sanitizeExternalUrl(invoice.invoicePdfUrl ?? invoice.hostedInvoiceUrl);
                     return (
                       <tr key={invoice.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
                         <td className="px-6 py-4 font-mono font-medium text-gray-800 dark:text-white/90">{invoice.invoiceNumber}</td>

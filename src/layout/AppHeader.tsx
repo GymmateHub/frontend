@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { BrandLockup } from "../components/brand/BrandLogo";
 import { useSidebar } from "../context/SidebarContext";
+import { useAuth } from "../auth/auth.store";
+import { canAccess } from "../auth/permissions";
 import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
 import NotificationDropdown from "../components/header/NotificationDropdown";
 import UserDropdown from "../components/header/UserDropdown";
@@ -24,7 +26,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   { title: "Dashboard", description: "Overview of your gym metrics", path: "/dashboard", icon: LayoutDashboard, category: "Navigation" },
   { title: "Members", description: "View and manage gym members", path: "/members", icon: Users, category: "Navigation" },
   { title: "Leads", description: "Track prospective gym members", path: "/leads", icon: UserCheck, category: "Navigation" },
-  { title: "Membership Plans", description: "Configure pricing and packages", path: "/membership-plans", icon: CreditCard, category: "Navigation" },
+  { title: "Membership Plans", description: "Configure pricing and packages", path: "/plans", icon: CreditCard, category: "Navigation" },
   { title: "Classes", description: "Schedule and manage fitness classes", path: "/classes", icon: Calendar, category: "Navigation" },
   { title: "Calendar", description: "View daily and weekly schedules", path: "/calendar", icon: Calendar, category: "Navigation" },
   { title: "Point of Sale (POS)", description: "Process sales and payments", path: "/pos", icon: ShoppingCart, category: "Navigation" },
@@ -33,7 +35,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   { title: "Challenges", description: "Fitness competitions and leaderboard", path: "/challenges", icon: Trophy, category: "Navigation" },
   { title: "Analytics", description: "View performance graphs and metrics", path: "/analytics", icon: BarChart2, category: "Navigation" },
   { title: "Reports", description: "Export CSV reports and audits", path: "/reports", icon: FileText, category: "Navigation" },
-  { title: "Gym Management", description: "Manage gym branch locations", path: "/gyms", icon: Building2, category: "Navigation" },
+  { title: "Gym Management", description: "Manage gym branch locations", path: "/gym-management", icon: Building2, category: "Navigation" },
   { title: "Billing & Subscription", description: "Platform invoices and plan tier", path: "/billing", icon: CreditCard, category: "Navigation" },
   { title: "Settings", description: "Gym settings and security", path: "/settings", icon: Settings, category: "Navigation" },
 ];
@@ -45,6 +47,7 @@ const AppHeader: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
+  const { user } = useAuth();
   const navigate = useNavigate();
     const searchModalInputRef = useRef<HTMLInputElement>(null);
 
@@ -60,8 +63,10 @@ const AppHeader: React.FC = () => {
     setApplicationMenuOpen(!isApplicationMenuOpen);
   };
 
-  const filteredCommands = COMMAND_ITEMS.filter((item) =>
-    `${item.title} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredCommands = COMMAND_ITEMS.filter(
+    (item) =>
+      canAccess(user, item.path) &&
+      `${item.title} ${item.description}`.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   useEffect(() => {

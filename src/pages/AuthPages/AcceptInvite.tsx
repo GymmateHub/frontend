@@ -4,7 +4,8 @@ import PageMeta from "../../components/common/PageMeta";
 import AuthLayout from "./AuthPageLayout";
 import { authStorage, useAuth } from "../../auth/auth.store";
 import { homeFor } from "../../auth/permissions";
-import { getErrorMessage } from "../../api/axios";
+import { getErrorMessage, tokenStorage } from "../../api/axios";
+import { queryClient } from "../../api/queryClient";
 import { teamAPI, type ValidatedInvite } from "../../features/team/team.api";
 
 const inputClass =
@@ -19,7 +20,7 @@ const roleLabel = (role: string) =>
  */
 export default function AcceptInvite() {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const [token] = useState(() => searchParams.get("token") ?? "");
   const { refreshUserData } = useAuth();
 
   const [invite, setInvite] = useState<ValidatedInvite | null>(null);
@@ -36,6 +37,10 @@ export default function AcceptInvite() {
     if (!token) {
       setLoadError("This invite link is incomplete. Ask your gym owner to resend it.");
       return;
+    }
+    // Scrub one-time invite token from browser URL bar / history immediately after capture.
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
     teamAPI
       .validateInvite(token)
@@ -68,6 +73,8 @@ export default function AcceptInvite() {
         phone: phone.trim() || undefined,
       });
       const login = res.data;
+      queryClient.clear();
+      authStorage.clearAuth();
       authStorage.setToken(login.accessToken!);
       authStorage.setRefreshToken(login.refreshToken!);
       const user = {
@@ -81,6 +88,9 @@ export default function AcceptInvite() {
         permissions: login.permissions,
       };
       authStorage.setUser(user);
+      if (login.gymId) {
+        tokenStorage.setCurrentGym(login.gymId);
+      }
       refreshUserData();
       window.location.assign(homeFor(user));
     } catch (err) {

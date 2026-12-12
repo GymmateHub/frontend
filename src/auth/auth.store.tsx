@@ -11,7 +11,8 @@ import React, {
   ReactNode,
 } from "react";
 import { useNavigate } from "react-router";
-import apiClient, { tokenStorage } from "@/api/axios";
+import apiClient, { tokenStorage, waitForPendingRefresh } from "@/api/axios";
+import { queryClient } from "@/api/queryClient";
 import { AUTH, USERS } from "@/api/endpoints";
 import { canAccess, homeFor, type ActingOrg } from "./permissions";
 import type {
@@ -157,28 +158,11 @@ const getErrorMessage = (error: unknown): string => {
 };
 
 /**
- * Helper to dynamically detect user country and timezone via IP lookup
+ * Helper to resolve timezone locally without leaking client IP to third-party services.
  */
-const detectGeoFromIP = async (): Promise<{ country?: string; timezone?: string }> => {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch("https://ipapi.co/json/", { signal: controller.signal });
-    clearTimeout(timeoutId);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && !data.error && data.country_name) {
-        return {
-          country: data.country_name,
-          timezone: data.timezone,
-        };
-      }
-    }
-  } catch {
-    // Quiet fallback if network or rate limit occurs
-  }
-  return {};
-};
+const detectGeoFromIP = async (): Promise<{ country?: string; timezone?: string }> => ({
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+});
 
 /**
  * Registration Functions
@@ -351,10 +335,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initAuth();
   }, []);
 
-  // Sessions created before permissions existed (or by OTP auto-login) carry no permission
-  // list yet: load it from /users/me. Route guards wait while it is undefined.
+  // Refresh permissions from /users/me on mount so backend role/permission changes take effect promptly.
   useEffect(() => {
-    if (!user || user.permissions || !authStorage.getToken()) return;
+    if (!authStorage.getToken() || !authStorage.getUser()) return;
     let cancelled = false;
     apiClient
       .get(USERS.ME)
@@ -362,19 +345,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (cancelled) return;
         const current = authStorage.getUser();
         if (!current) return;
-        const updated: StoredUser = { ...current, permissions: res.data?.data?.permissions ?? [] };
-        authStorage.setUser(updated);
-        setUser(updated);
+        const latestPermissions: string[] = res.data?.data?.permissions ?? [];
+        const changed =
+          !current.permissions ||
+          current.permissions.length !== latestPermissions.length ||
+          current.permissions.some((p, i) => p !== latestPermissions[i]);
+        if (changed) {
+          const updated: StoredUser = { ...current, permissions: latestPermissions };
+          authStorage.setUser(updated);
+          setUser(updated);
+        }
       })
       .catch(() => {
         if (cancelled) return;
         const current = authStorage.getUser();
-        if (current) setUser({ ...current, permissions: [] });
+        if (current && !current.permissions) setUser({ ...current, permissions: [] });
       });
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user?.userId]);
 
   // NOTE: login deliberately does NOT toggle the global `isLoading` flag —
   // that flag drives full-page spinners in ProtectedRoute/PublicRoute and is
@@ -419,9 +409,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           throw new Error("Invalid login response");
         }
 
+        // Reset any previous session cache / gym context before writing new auth state
+        queryClient.clear();
+        authStorage.clearAuth();
+
         // Store tokens
         authStorage.setToken(accessToken);
         authStorage.setRefreshToken(refreshToken);
+        if (gymId) {
+          tokenStorage.setCurrentGym(gymId);
+        }
 
         // Store user info
         const userData: StoredUser = {
@@ -437,16 +434,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         authStorage.setUser(userData);
         setUser(userData);
 
-        // Navigate to the page the user originally wanted (if they may open
-        // it), otherwise to their home screen.
+        // Navigate to the page the user originally wanted (internal relative path only),
+        // otherwise to their home screen.
+        const isSafeInternalPath =
+          !!redirectTo &&
+          redirectTo.startsWith("/") &&
+          !redirectTo.startsWith("//");
         const target =
-          redirectTo && canAccess(userData, redirectTo) ? redirectTo : homeFor(userData);
+          isSafeInternalPath && canAccess(userData, redirectTo)
+            ? redirectTo
+            : homeFor(userData);
         navigate(target, { replace: true });
       } else {
         throw new Error(response.message || "Login failed");
       }
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Login error:", getErrorMessage(error));
       throw new Error(getErrorMessage(error));
     }
   };
@@ -461,10 +464,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         await authAPI.logout(`Bearer ${token}`);
       }
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error("Logout error:", getErrorMessage(error));
       // Continue with local logout even if API call fails
     } finally {
-      // Clear local auth data
+      // Clear local auth data and cached queries
+      queryClient.clear();
       authStorage.clearAuth();
       setUser(null);
       setIsLoading(false);
@@ -482,6 +486,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const switchGym = async (gymId: string) => {
     try {
       setIsLoading(true);
+      await waitForPendingRefresh();
       const response = await authAPI.switchGym(gymId);
 
       if (response.success && response.data) {
@@ -497,6 +502,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         authStorage.setRefreshToken(refreshToken);
 
         tokenStorage.setCurrentGym(newGymId);
+        await queryClient.invalidateQueries();
 
         // Update user with new gym context
         const currentUser = authStorage.getUser();
@@ -513,7 +519,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.message || "Failed to switch gym");
       }
     } catch (error) {
-      console.error("Gym switch error:", error);
+      console.error("Gym switch error:", getErrorMessage(error));
       throw error;
     } finally {
       setIsLoading(false);

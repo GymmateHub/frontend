@@ -38,9 +38,14 @@ const flattenReport = (data: Record<string, unknown>, formatCurrencyFn: (v: numb
     })
     .filter((row) => row.value !== "");
 
+export const escapeCsvCell = (value: string) => {
+  // Prefix formula-triggering characters so spreadsheets never evaluate exported cells.
+  const sanitized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${sanitized.replace(/"/g, '""')}"`;
+};
+
 const downloadCsv = (title: string, rows: { metric: string; value: string }[]) => {
-  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  const csv = ["Metric,Value", ...rows.map((r) => `${escape(r.metric)},${escape(r.value)}`)].join("\n");
+  const csv = ["Metric,Value", ...rows.map((r) => `${escapeCsvCell(r.metric)},${escapeCsvCell(r.value)}`)].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

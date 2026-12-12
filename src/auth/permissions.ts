@@ -124,7 +124,7 @@ export function canAccess(subject: AccessSubject | null | undefined, pathname: s
   const match = Object.keys(SCREEN_PERMISSIONS)
     .filter((p) => pathname === p || pathname.startsWith(p + "/"))
     .sort((a, b) => b.length - a.length)[0];
-  if (!match) return true;
+  if (!match) return false;
   if (isPlatformAdmin(subject) && !subject.actingOrg && !PLATFORM_SCREENS.has(match)) return false;
   return SCREEN_PERMISSIONS[match].some((p) => hasPermission(subject, p));
 }

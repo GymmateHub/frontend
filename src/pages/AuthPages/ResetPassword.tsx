@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import PageMeta from "../../components/common/PageMeta";
@@ -20,11 +20,26 @@ export default function ResetPassword() {
   const [isLoading, setIsLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = searchParams.get("token") ?? "";
+  const [token] = useState(() => searchParams.get("token") ?? "");
+
+  useEffect(() => {
+    // Scrub one-time reset token from URL bar / browser history once captured in state.
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
 
   const { register, handleSubmit, watch } = useForm<ResetPasswordForm>();
 
   const onSubmit = async (data: ResetPasswordForm) => {
+    if (!token) {
+      setError("This password reset link is incomplete or expired.");
+      return;
+    }
+    if (data.newPassword.length < 12) {
+      setError("Password must be at least 12 characters long.");
+      return;
+    }
     if (data.newPassword !== data.confirmPassword) {
       setError("Passwords do not match.");
       return;

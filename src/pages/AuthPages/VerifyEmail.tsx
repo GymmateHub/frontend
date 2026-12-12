@@ -8,6 +8,7 @@ import Input from "../../components/form/input/InputField";
 import Button from "../../components/ui/button/Button";
 import { verifyOtp, resendOtp, authStorage, useAuth } from "../../auth/auth.store";
 import { homeFor } from "../../auth/permissions";
+import { queryClient } from "../../api/queryClient";
 
 interface VerifyEmailForm {
   otp: string;
@@ -44,6 +45,8 @@ export default function VerifyEmail() {
 
       if (accessToken && refreshToken) {
         // Log the user straight in instead of forcing a separate /login round trip.
+        queryClient.clear();
+        authStorage.clearAuth();
         authStorage.setToken(accessToken);
         authStorage.setRefreshToken(refreshToken);
         authStorage.setUser({

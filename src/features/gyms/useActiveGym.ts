@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useAuth } from "@/auth/auth.store";
+import { hasPermission, PERMISSIONS } from "@/auth/permissions";
 import { tokenStorage } from "@/api/axios";
 import { useMyGyms } from "./gyms.hooks";
 import type { GymResponse } from "./gyms.api";
@@ -12,7 +13,9 @@ import type { GymResponse } from "./gyms.api";
  */
 export function useActiveGym() {
   const { user } = useAuth();
-  const { data, isLoading } = useMyGyms();
+  const isPlatformAdminWithoutOrg =
+    hasPermission(user, PERMISSIONS.PLATFORM_ADMIN) && !user?.actingOrg;
+  const { data, isLoading } = useMyGyms(!isPlatformAdminWithoutOrg && !!user);
   const gyms = (data ?? []) as GymResponse[];
   const gym = gyms.find((g) => g.id === user?.gymId) ?? gyms[0];
 
@@ -20,10 +23,10 @@ export function useActiveGym() {
   useEffect(() => {
     // Tell the API which gym we are working on (X-Gym-Id) even when the login token
     // carries no gym, so gym-scoped endpoints don't fail with "gym required".
-    if (resolvedGymId && tokenStorage.getCurrentGym() !== resolvedGymId) {
+    if (!isPlatformAdminWithoutOrg && resolvedGymId && tokenStorage.getCurrentGym() !== resolvedGymId) {
       tokenStorage.setCurrentGym(resolvedGymId);
     }
-  }, [resolvedGymId]);
+  }, [isPlatformAdminWithoutOrg, resolvedGymId]);
 
   return {
     gyms,
