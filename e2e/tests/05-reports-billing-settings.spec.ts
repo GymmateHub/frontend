@@ -164,6 +164,13 @@ test('GMH-028/029: Settings Security card shows 2FA Coming soon and changes pass
   await page.getByRole('button', { name: 'Update Password' }).click();
   await expect(page.getByLabel('Current Password')).toHaveCount(0);
 
+  // Password change revokes prior JWTs; reloading bounces to /login so we re-authenticate cleanly.
+  await page.reload();
+  await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+  await uiLogin(page, o.email, rotated);
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/settings');
+
   // Rotate back to original owner password so repeatable runs work cleanly
   await page.getByRole('button', { name: 'Change Password' }).click();
   await page.getByLabel('Current Password').fill(rotated);
