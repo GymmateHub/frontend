@@ -43,6 +43,7 @@ test('Super Admin: acts inside an organisation (audited), then exits', async ({ 
   await page.getByRole('button', { name: 'Act as organisation' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByText(`Acting as ${o.org}`, { exact: false })).toBeVisible();
+  await expect(page.getByText('Total Members').locator('..').locator('..')).not.toContainText(/^0$/);
 
   await page.goto('/members');
   await expect(page.getByText(state.get('member').email).first()).toBeVisible();
