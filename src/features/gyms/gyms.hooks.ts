@@ -13,6 +13,7 @@ import {
   type AddressUpdateRequest,
   type BusinessSettingsUpdateRequest,
   type GymAreaCreateRequest,
+  type GymResponse,
 } from "./gyms.api";
 
 // Query Keys
@@ -208,6 +209,43 @@ export const useUpdateGymBusinessSettings = () => {
     onError: (error: Error) => {
       toast({
         title: "Error updating settings",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+};
+
+/**
+ * Replace the gym's photo gallery (the whole list, in display order).
+ */
+export const useUpdateGymGallery = () => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, galleryUrls }: { id: string; galleryUrls: string[] }) => {
+      const response = await gymsAPI.updateGallery(id, { galleryUrls });
+      return response.data;
+    },
+    onSuccess: (updated, { id, galleryUrls }) => {
+      // Settings reads the active gym from the gym list, so put the saved gym there right away
+      // (the gallery card compares against it to know there is nothing left to save), then refetch.
+      const saved: Partial<GymResponse> = { ...updated, galleryUrls: updated?.galleryUrls ?? galleryUrls };
+      queryClient.setQueriesData<GymResponse[]>({ queryKey: gymKeys.lists() }, (gyms) =>
+        Array.isArray(gyms) ? gyms.map((gym) => (gym.id === id ? { ...gym, ...saved } : gym)) : gyms
+      );
+      queryClient.setQueryData<GymResponse>(gymKeys.detail(id), (gym) => (gym ? { ...gym, ...saved } : gym));
+      queryClient.invalidateQueries({ queryKey: gymKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: gymKeys.detail(id) });
+      toast({
+        title: "Gallery saved",
+        description: "Members see the updated photos in the GymMateHub member app.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error saving gallery",
         description: error.message,
         variant: "destructive",
       });
