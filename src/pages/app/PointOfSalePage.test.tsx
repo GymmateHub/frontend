@@ -63,3 +63,15 @@ describe("PointOfSalePage", () => {
     );
   });
 });
+
+describe("PointOfSalePage cart text", () => {
+  it("formats cart prices with separators and pluralises the item count", async () => {
+    h.products.mockReturnValue({ data: [product({ unitPrice: 12500 })], isLoading: false });
+    const user = userEvent.setup();
+    renderWithProviders(<PointOfSalePage />);
+
+    await user.click(screen.getByRole("button", { name: /Water/ }));
+    expect(screen.getByText("₦12,500 each")).toBeInTheDocument();
+    expect(screen.getByText("1 item")).toBeInTheDocument();
+  });
+});

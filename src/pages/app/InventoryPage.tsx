@@ -1,6 +1,6 @@
 import { getErrorMessage } from "../../api/axios";
 import { useState } from "react";
-import { Package, Plus, AlertTriangle, XCircle, DollarSign, X, Loader2, AlertCircle } from "lucide-react";
+import { Package, Plus, AlertTriangle, XCircle, Wallet, X, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "../../auth/auth.store";
 import { useMyGyms } from "../../features/gyms/gyms.hooks";
 import { useCurrency } from "../../utils/currency";
@@ -136,7 +136,7 @@ export default function InventoryPage() {
           <StatCard icon={<Package className="h-6 w-6 text-brand-600 dark:text-brand-400" />} label="Total Items" value={items.length} color="bg-brand-100 dark:bg-brand-500/20" />
           <StatCard icon={<AlertTriangle className="h-6 w-6 text-warning-600 dark:text-warning-400" />} label="Low Stock" value={lowStock.length} color="bg-warning-100 dark:bg-warning-500/20" />
           <StatCard icon={<XCircle className="h-6 w-6 text-error-600 dark:text-error-400" />} label="Out of Stock" value={outOfStock.length} color="bg-error-100 dark:bg-error-500/20" />
-          <StatCard icon={<DollarSign className="h-6 w-6 text-success-600 dark:text-success-400" />} label="Total Value" value={format(totalValue)} color="bg-success-100 dark:bg-success-500/20" />
+          <StatCard icon={<Wallet className="h-6 w-6 text-success-600 dark:text-success-400" />} label="Total Value" value={format(totalValue)} color="bg-success-100 dark:bg-success-500/20" />
         </div>
 
         {/* Table */}

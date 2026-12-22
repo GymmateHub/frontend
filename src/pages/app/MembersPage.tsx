@@ -1,3 +1,4 @@
+import { formatJoinDate } from "../../utils/dates";
 import { useAuth } from "../../auth/auth.store";
 import { hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
@@ -270,7 +271,7 @@ export default function MembersPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
-                        {member.joinedAt ? new Date(member.joinedAt).toLocaleDateString() : "—"}
+                        {formatJoinDate(member.joinDate)}
                       </td>
                       <td className="px-6 py-4">
                         <div className="relative">

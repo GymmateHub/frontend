@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import axios, { type AxiosAdapter, type AxiosResponse } from "axios";
-import apiClient, { tokenStorage } from "./axios";
+import apiClient, { tokenStorage, NETWORK_ERROR_MESSAGE } from "./axios";
 
 const reject = (status: number, data: unknown): AxiosAdapter => (config) =>
   Promise.reject(
@@ -85,5 +85,28 @@ describe("apiClient expired sessions", () => {
     await expect(apiClient.get("/members")).rejects.toThrow();
 
     expect(location.href).toBe("/login");
+  });
+});
+
+describe("apiClient network failures", () => {
+  it("replaces a bare 'Network Error' (offline, or a gateway page without CORS) with a sentence a person can act on", async () => {
+    apiClient.defaults.adapter = (config) =>
+      Promise.reject(
+        Object.assign(new Error("Network Error"), { isAxiosError: true, code: "ERR_NETWORK", config })
+      );
+    await expect(apiClient.post("/auth/register/owner", {})).rejects.toThrow(NETWORK_ERROR_MESSAGE);
+  });
+
+  it("does the same for 502/503/504 responses with no JSON message", async () => {
+    for (const status of [502, 503, 504]) {
+      apiClient.defaults.adapter = reject(status, "error code: " + status);
+      await expect(apiClient.get("/anything")).rejects.toThrow(NETWORK_ERROR_MESSAGE);
+    }
+  });
+
+  it("leaves cancelled requests alone", async () => {
+    apiClient.defaults.adapter = (config) =>
+      Promise.reject(Object.assign(new Error("canceled"), { isAxiosError: true, code: "ERR_CANCELED", config }));
+    await expect(apiClient.get("/anything")).rejects.toThrow("canceled");
   });
 });

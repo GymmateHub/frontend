@@ -14,6 +14,7 @@ import { useNavigate } from "react-router";
 import apiClient, { tokenStorage, waitForPendingRefresh } from "@/api/axios";
 import { queryClient } from "@/api/queryClient";
 import { AUTH, USERS } from "@/api/endpoints";
+import { detectCountry } from "@/utils/locale";
 import { canAccess, homeFor, type ActingOrg } from "./permissions";
 import {
   PasswordChangeRequiredError,
@@ -159,11 +160,10 @@ const getErrorMessage = (error: unknown): string => {
 };
 
 /**
- * Helper to resolve timezone locally without leaking client IP to third-party services.
+ * Resolve timezone locally without leaking the client IP to third-party services.
  */
-const detectGeoFromIP = async (): Promise<{ country?: string; timezone?: string }> => ({
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-});
+const detectBrowserTimezone = (): string | undefined =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
 
 /**
  * Registration Functions
@@ -180,19 +180,13 @@ export const registerGymOwner = async (
   country?: string
 ): Promise<{ userId: string; message: string }> => {
   try {
-    // 1. Fetch IP-based location data
-    const geo = await detectGeoFromIP();
+    // Timezone: explicit -> browser Intl API -> UTC.
+    const resolvedTimezone = timezone || detectBrowserTimezone() || "UTC";
 
-    // 2. Dynamically resolve timezone (explicit -> IP geo -> browser Intl API -> fallback UTC)
-    const resolvedTimezone =
-      timezone ||
-      geo.timezone ||
-      Intl.DateTimeFormat().resolvedOptions().timeZone ||
-      "UTC";
-
-    // 3. Dynamically resolve country (explicit -> IP geo -> fallback United States)
-    const resolvedCountry =
-      country || geo.country || "United States";
+    // Country drives the gym's default currency on the server. Infer it from the phone's
+    // dial code, then the timezone. When neither is conclusive send nothing, so the server
+    // applies the platform default (Nigeria) rather than a wrong "United States".
+    const resolvedCountry = country || detectCountry(phone, resolvedTimezone);
 
     const response = await apiClient.post(AUTH.REGISTER_OWNER, {
       email,

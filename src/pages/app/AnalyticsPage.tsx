@@ -1,4 +1,4 @@
-import { Users, TrendingUp, DollarSign, BarChart2, Calendar, Activity } from "lucide-react";
+import { Users, TrendingUp, Wallet, BarChart2, Calendar, Activity } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import { useAllGymsAnalytics } from "../../features/analytics/analytics.hooks";
 import { useCurrency } from "../../utils/currency";
@@ -64,7 +64,7 @@ export default function AnalyticsPage() {
               color="bg-brand-100 dark:bg-brand-500/20"
             />
             <KpiCard
-              icon={<DollarSign className="h-5 w-5 text-success-600 dark:text-success-400" />}
+              icon={<Wallet className="h-5 w-5 text-success-600 dark:text-success-400" />}
               label="Total Revenue"
               value={fmt(data?.totalRevenue, true)}
               sub={`${fmt(data?.monthlyRevenue, true)} this month`}

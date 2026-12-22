@@ -6,6 +6,8 @@ import Label from "../form/Label";
 import Input from "../form/input/InputField";
 import Checkbox from "../form/input/Checkbox";
 import { registerGymOwner } from "../../auth/auth.store";
+import PasswordRequirements from "../form/PasswordRequirements";
+import { passwordPolicyError } from "../../utils/passwordPolicy";
 
 interface SignUpFormData {
   firstName: string;
@@ -27,8 +29,10 @@ export default function SignUpForm() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<SignUpFormData>();
+  const passwordValue = watch("password") ?? "";
 
   const onSubmit = async (data: SignUpFormData) => {
     if (!isChecked) {
@@ -181,10 +185,7 @@ export default function SignUpForm() {
                     type={showPassword ? "text" : "password"}
                     {...register("password", {
                       required: "Password is required",
-                      minLength: {
-                        value: 12,
-                        message: "Password must be at least 12 characters long",
-                      },
+                      validate: (value) => passwordPolicyError(value) ?? true,
                     })}
                   />
                   <span
@@ -198,8 +199,9 @@ export default function SignUpForm() {
                     )}
                   </span>
                 </div>
+                <PasswordRequirements password={passwordValue} />
                 {errors.password && (
-                  <span className="mt-1 block text-xs text-error-500">
+                  <span role="alert" className="mt-1 block text-xs text-error-500">
                     {errors.password.message}
                   </span>
                 )}

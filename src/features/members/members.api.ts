@@ -56,7 +56,8 @@ export interface MemberResponse {
   status: string;
   waiverSigned: boolean;
   waiverSignedAt: string;
-  joinedAt: string;
+  /** ISO date (yyyy-MM-dd) the member joined; backend field is `joinDate`. */
+  joinDate: string | null;
   activatedAt: string;
   createdAt: string;
   updatedAt: string;

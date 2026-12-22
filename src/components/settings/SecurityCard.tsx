@@ -4,14 +4,16 @@ import { authAPI } from "../../auth/auth.store";
 import { getErrorMessage } from "../../api/axios";
 import { Modal } from "../ui/modal";
 import { useToast } from "../../hooks/use-toast";
+import PasswordRequirements from "../form/PasswordRequirements";
+import { MIN_PASSWORD_LENGTH, passwordPolicyError } from "../../utils/passwordPolicy";
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from "./styles";
 
-/** Matches the backend password policy (registerOwner / PasswordPolicyService). */
-export const MIN_PASSWORD_LENGTH = 12;
+export { MIN_PASSWORD_LENGTH };
 
 export function validatePasswordChange(form: { current: string; newPass: string; confirm: string }): string | null {
   if (!form.current) return "Enter your current password.";
-  if (form.newPass.length < MIN_PASSWORD_LENGTH) return `New password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  const policy = passwordPolicyError(form.newPass);
+  if (policy) return `New ${policy.charAt(0).toLowerCase()}${policy.slice(1)}`;
   if (form.newPass !== form.confirm) return "New passwords do not match.";
   if (form.newPass === form.current) return "New password must be different from your current password.";
   return null;
@@ -108,6 +110,7 @@ export default function SecurityCard() {
               <label htmlFor="new-password" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">New Password</label>
               <input id="new-password" type="password" autoComplete="new-password" value={form.newPass}
                 onChange={(e) => setForm({ ...form, newPass: e.target.value })} className={inputClass} />
+              <PasswordRequirements password={form.newPass} />
             </div>
             <div>
               <label htmlFor="confirm-password" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Confirm New Password</label>

@@ -142,6 +142,9 @@ apiClient.interceptors.request.use(
 /**
  * Response interceptor - Handle errors and token refresh
  */
+export const NETWORK_ERROR_MESSAGE =
+  "We couldn't reach GymMateHub. Check your internet connection and try again in a moment.";
+
 let isRefreshing = false;
 let activeRefreshPromise: Promise<string | null> | null = null;
 let failedQueue: Array<{
@@ -295,6 +298,12 @@ apiClient.interceptors.response.use(
     const serverMessage = error.response?.data?.message;
     if (typeof serverMessage === "string" && serverMessage.trim()) {
       error.message = serverMessage;
+    } else if (!error.response && error.code !== "ERR_CANCELED") {
+      // No HTTP response at all: offline, DNS/TLS failure, or a gateway error page without
+      // CORS headers (a 502 from the proxy reaches the browser as exactly this).
+      error.message = NETWORK_ERROR_MESSAGE;
+    } else if (error.response && [502, 503, 504].includes(error.response.status)) {
+      error.message = NETWORK_ERROR_MESSAGE;
     }
 
     return Promise.reject(error);

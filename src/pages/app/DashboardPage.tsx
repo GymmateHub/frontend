@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { 
-  Users, Calendar, DollarSign, Activity, TrendingUp, AlertTriangle, 
+  Users, Calendar, Wallet, Activity, TrendingUp, AlertTriangle, 
   UserPlus, Zap, Target, Building2, Package, ShoppingCart,
   CreditCard, X
 } from "lucide-react";
@@ -42,7 +42,7 @@ export default function DashboardPage() {
 
   const stats = [
     { title: "Total Members", value: statsLoading ? "..." : (memberStats?.totalMembers?.toLocaleString() ?? "0"), change: memberStats?.totalMembersChange ?? "+0%", icon: Users, color: "bg-brand-500" },
-    { title: "Monthly Revenue", value: statsLoading ? "..." : format(memberStats?.monthlyRevenue ?? 0), change: memberStats?.revenueChange ?? "+0%", icon: DollarSign, color: "bg-success-500" },
+    { title: "Monthly Revenue", value: statsLoading ? "..." : format(memberStats?.monthlyRevenue ?? 0), change: memberStats?.revenueChange ?? "+0%", icon: Wallet, color: "bg-success-500" },
     { title: "Active Today", value: statsLoading ? "..." : (memberStats?.activeMembers?.toLocaleString() ?? "0"), change: memberStats?.activeMembersChange ?? "+0%", icon: Activity, color: "bg-purple-500" },
     { title: "Classes This Week", value: "0", change: "+0%", icon: Calendar, color: "bg-orange-500" },
   ];
