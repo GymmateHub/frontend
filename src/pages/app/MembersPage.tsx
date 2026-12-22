@@ -1,9 +1,9 @@
 import { formatJoinDate } from "../../utils/dates";
 import { useAuth } from "../../auth/auth.store";
-import { hasPermission, PERMISSIONS } from "../../auth/permissions";
+import { canSeeJoinCode, hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
 import { useId, useState } from "react";
-import { Users, Search, Plus, MoreHorizontal, UserCheck, UserX, XCircle, Mail, Smartphone } from "lucide-react";
+import { Users, Search, Plus, MoreHorizontal, UserCheck, UserX, XCircle, Mail, Smartphone, QrCode } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import {
   useMembers,
@@ -15,6 +15,7 @@ import {
 } from "../../features/members/members.hooks";
 import type { MemberCreateRequest, MemberResponse } from "../../features/members/members.api";
 import { Modal } from "../../components/ui/modal";
+import { JoinCodeModal } from "../../components/settings/JoinCodeCard";
 
 const statusColor: Record<string, string> = {
   active: "bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-400",
@@ -151,6 +152,9 @@ export default function MembersPage() {
   const { user } = useAuth();
   // Trainers see members but cannot add or change them.
   const canManage = hasPermission(user, PERMISSIONS.MEMBERS_MANAGE);
+  // Anyone at the gym may be asked how to get the app; Settings, where the card lives, is managers only.
+  const showJoinCode = canSeeJoinCode(user);
+  const [isJoinCodeOpen, setIsJoinCodeOpen] = useState(false);
   const activate = useActivateMember();
   const suspend = useSuspendMember();
   const cancel = useCancelMember();
@@ -189,19 +193,29 @@ export default function MembersPage() {
       <PageMeta title="Members | GymMateHub" description="Manage your gym members" />
 
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Members</h1>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{members.length} total members</p>
           </div>
-          {canManage && (
-            <button onClick={() => setIsAddOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              Add Member
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {showJoinCode && (
+              <button type="button" onClick={() => setIsJoinCodeOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+              >
+                <QrCode className="h-4 w-4" />
+                Join code
+              </button>
+            )}
+            {canManage && (
+              <button onClick={() => setIsAddOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                Add Member
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Search */}
@@ -318,6 +332,13 @@ export default function MembersPage() {
       </div>
 
       <AddMemberModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
+      {showJoinCode && (
+        <JoinCodeModal
+          isOpen={isJoinCodeOpen}
+          onClose={() => setIsJoinCodeOpen(false)}
+          orgKey={user?.actingOrg?.id ?? user?.organisationId ?? "current"}
+        />
+      )}
     </>
   );
 }

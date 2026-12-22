@@ -50,6 +50,7 @@ const NotFound = lazy(() => import("./pages/OtherPage/NotFound"));
 const Unauthorized = lazy(() => import("./pages/OtherPage/Unauthorized"));
 const SessionExpired = lazy(() => import("./pages/OtherPage/SessionExpired"));
 const MemberAppNotice = lazy(() => import("./pages/OtherPage/MemberAppNotice"));
+const JoinGym = lazy(() => import("./pages/OtherPage/JoinGym"));
 
 function RouteFallback() {
   return (
@@ -82,6 +83,8 @@ export default function App() {
             {/* Team invite email link; works whether or not someone is signed in */}
             <Route path="/invite" element={<AcceptInvite />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            {/* A gym's member app join code, opened from the QR code in Settings; works whether or not someone is signed in */}
+            <Route path="/join/:code" element={<JoinGym />} />
 
             {/* Legacy routes for backward compat */}
             <Route path="/signin" element={<PublicRoute><SignIn /></PublicRoute>} />

@@ -77,6 +77,9 @@ jobs:
             VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.gymmatehub.com/api' }}
             VITE_STRIPE_PUBLISHABLE_KEY=${{ vars.VITE_STRIPE_PUBLISHABLE_KEY }}
             VITE_SITE_URL=${{ vars.VITE_SITE_URL || 'https://gymmatehub.com' }}
+            VITE_MEMBER_APP_DOWNLOAD_URL=${{ vars.VITE_MEMBER_APP_DOWNLOAD_URL }}
+            VITE_MEMBER_APP_IOS_URL=${{ vars.VITE_MEMBER_APP_IOS_URL }}
+            VITE_MEMBER_APP_ANDROID_URL=${{ vars.VITE_MEMBER_APP_ANDROID_URL }}
           tags: |
             ${{ env.IMAGE_NAME }}:${{ steps.tags.outputs.branch_tag }}
             ${{ env.IMAGE_NAME }}:${{ steps.tags.outputs.sha_tag }}

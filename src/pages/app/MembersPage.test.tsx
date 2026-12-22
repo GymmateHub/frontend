@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MembersPage from "./MembersPage";
 import { renderWithProviders, lastOf } from "../../test/utils";
@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   invite: vi.fn(),
   gymId: "gym-1",
   members: [] as Record<string, unknown>[],
+  user: { permissions: ["members:view", "members:manage"] } as { permissions: string[]; organisationId?: string },
+  orgKeys: [] as string[],
 }));
 vi.mock("../../features/members/members.hooks", () => ({
   useMembers: () => ({ data: h.members, isLoading: false }),
@@ -19,7 +21,14 @@ vi.mock("../../features/members/members.hooks", () => ({
   useInviteMember: () => ({ mutateAsync: h.invite, isPending: false }),
 }));
 vi.mock("../../features/gyms/useActiveGym", () => ({ useActiveGym: () => ({ gymId: h.gymId }) }));
-vi.mock("../../auth/auth.store", () => ({ useAuth: () => ({ user: { permissions: ["members:view", "members:manage"] } }) }));
+vi.mock("../../auth/auth.store", () => ({ useAuth: () => ({ user: h.user }) }));
+vi.mock("../../features/organisation/organisation.hooks", () => ({
+  useCurrentOrganisation: (orgKey: string) => {
+    h.orgKeys.push(orgKey);
+    return { data: { id: "org-1", name: "Gym Kink Ltd", slug: "gym-kink" }, isLoading: false, isError: false, refetch: vi.fn() };
+  },
+}));
+vi.mock("../../features/whitelabel/whitelabel.hooks", () => ({ useOrganisationWhitelabel: () => ({ data: undefined }) }));
 
 function member(overrides: Record<string, unknown> = {}) {
   return {
@@ -38,6 +47,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.gymId = "gym-1";
   h.members = [];
+  h.user = { permissions: ["members:view", "members:manage"] };
+  h.orgKeys = [];
   h.create.mockResolvedValue({ member: member() });
   h.invite.mockResolvedValue({ email: "ada@example.com", expiresAt: "2026-12-29T10:00:00Z" });
 });
@@ -193,5 +204,42 @@ describe("MembersPage — Joined column", () => {
     renderWithProviders(<MembersPage />);
 
     expect(screen.getByText(new Date(2026, 11, 22).toLocaleDateString())).toBeInTheDocument();
+  });
+});
+
+describe("MembersPage — Join code", () => {
+  const staff = { organisationId: "org-1", permissions: ["org:view", "members:view", "members:manage"] };
+
+  it("opens the member app join code, with its QR code, for front desk staff", async () => {
+    h.user = staff;
+    const user = userEvent.setup();
+    renderWithProviders(<MembersPage />);
+
+    await user.click(screen.getByRole("button", { name: "Join code" }));
+
+    const dialog = screen.getByRole("region", { name: "Member app join code" });
+    expect(within(dialog).getByText("gym-kink")).toBeInTheDocument();
+    expect(within(dialog).getByRole("img", { name: "QR code that opens https://gymmatehub.com/join/gym-kink" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Print poster" })).toBeInTheDocument();
+    expect(h.orgKeys).toContain("org-1");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Member app join code" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("join-poster")).not.toBeInTheDocument();
+  });
+
+  it("shows it to trainers too, who can't add members", () => {
+    h.user = { organisationId: "org-1", permissions: ["org:view", "members:view"] };
+    renderWithProviders(<MembersPage />);
+
+    expect(screen.getByRole("button", { name: "Join code" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Member" })).not.toBeInTheDocument();
+  });
+
+  it("isn't there without org:view, and fetches nothing", () => {
+    renderWithProviders(<MembersPage />);
+
+    expect(screen.queryByRole("button", { name: "Join code" })).not.toBeInTheDocument();
+    expect(h.orgKeys).toEqual([]);
   });
 });
