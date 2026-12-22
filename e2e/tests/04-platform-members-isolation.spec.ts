@@ -175,3 +175,20 @@ test('Logout returns to sign-in and protected pages require login again', async 
   await page.goto('/members');
   await expect(page).toHaveURL(/\/(login|signin)/);
 });
+
+test('Unknown URLs show the 404 page with a way out, signed in or not', async ({ page }) => {
+  const notFound = page.getByRole('heading', { level: 1, name: "We couldn't find that page" });
+  await page.goto('/members/no-such-member/old');
+  await expect(notFound).toBeVisible();
+  await expect(page, 'an unknown URL is a 404, not a sign-in bounce').toHaveURL(/\/members\/no-such-member\/old$/);
+  await page.getByRole('link', { name: 'Go to sign in' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  const o = state.get('owner');
+  await uiLogin(page, o.email, o.password);
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/no-such-page');
+  await expect(notFound).toBeVisible();
+  await page.getByRole('link', { name: 'Go to dashboard' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
