@@ -13,6 +13,7 @@ import { SITE } from "../../config/site";
 import { useToast } from "../../hooks/use-toast";
 import { downloadSvgAsPng } from "../../utils/svgImage";
 import CopyButton from "../common/CopyButton";
+import { Modal } from "../ui/modal";
 import { cardClass, secondaryButtonClass } from "./styles";
 
 /** Set on <body> while the poster prints; index.css then prints only the poster. */
@@ -20,7 +21,10 @@ export const PRINT_POSTER_CLASS = "print-join-poster";
 
 const smallButtonClass = `${secondaryButtonClass} !px-3 !py-1.5 shrink-0`;
 
-interface JoinCodeCardProps {
+const TITLE = "Member app join code";
+const SUBTITLE = `New members join your gym in the ${MEMBER_APP_NAME} app with this code.`;
+
+interface JoinCodeProps {
   /** Cache key for the organisation (a platform admin's acting organisation, or the user's own). */
   orgKey: string;
 }
@@ -30,59 +34,85 @@ interface JoinCodeCardProps {
  * a link and a QR code, with a printable poster for the front desk.
  * Render only for users inside an organisation with `org:view`.
  */
-export default function JoinCodeCard({ orgKey }: JoinCodeCardProps) {
-  const { data, isLoading, isError, refetch } = useCurrentOrganisation(orgKey);
-
+export default function JoinCodeCard({ orgKey }: JoinCodeProps) {
   return (
     <section className={cardClass} aria-labelledby="join-code-heading">
-      <div className="flex items-center gap-3 mb-5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-100 dark:bg-brand-500/20">
-          <QrCode className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-        </div>
-        <div>
-          <h2 id="join-code-heading" className="text-base font-semibold text-gray-800 dark:text-white/90">
-            Member app join code
-          </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            New members join your gym in the {MEMBER_APP_NAME} app with this code.
-          </p>
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div className="animate-pulse flex gap-5" aria-busy="true">
-          <div className="h-36 w-36 shrink-0 rounded-xl bg-gray-100 dark:bg-gray-800" />
-          <div className="flex-1 space-y-3">
-            <div className="h-10 rounded bg-gray-100 dark:bg-gray-800" />
-            <div className="h-10 rounded bg-gray-100 dark:bg-gray-800" />
-          </div>
-        </div>
-      ) : isError || !data ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-error-200 bg-error-50 p-4 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"
-        >
-          Couldn't load your join code.{" "}
-          <button type="button" onClick={() => refetch()} className="font-medium underline">
-            Try again
-          </button>
-        </div>
-      ) : isJoinCode(data.slug) ? (
-        <JoinCodeDetails code={data.slug} organisationName={data.name} orgKey={orgKey} />
-      ) : (
-        <div
-          role="alert"
-          className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-400"
-        >
-          Your organisation's code{data.slug ? <> (<code className="break-all">{data.slug}</code>)</> : null} has
-          characters the member app doesn't accept, so members can't join with it yet. Email{" "}
-          <a href={`mailto:${SITE.email}`} className="font-medium underline">
-            {SITE.email}
-          </a>{" "}
-          and we'll fix it.
-        </div>
-      )}
+      <JoinCodeHeading id="join-code-heading" />
+      <JoinCodePanel orgKey={orgKey} />
     </section>
+  );
+}
+
+/**
+ * The same as a dialog, for the Members page, where front desk staff (who can't open
+ * Settings) are asked how to get the app. Render only for users who pass `canSeeJoinCode`.
+ */
+export function JoinCodeModal({ isOpen, onClose, orgKey }: JoinCodeProps & { isOpen: boolean; onClose: () => void }) {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-2xl w-full p-6 sm:p-8">
+      <section aria-labelledby="join-code-dialog-heading">
+        {/* Room on the right for the dialog's close button. */}
+        <div className="pr-12">
+          <JoinCodeHeading id="join-code-dialog-heading" />
+        </div>
+        <JoinCodePanel orgKey={orgKey} />
+      </section>
+    </Modal>
+  );
+}
+
+function JoinCodeHeading({ id }: { id: string }) {
+  return (
+    <div className="flex items-center gap-3 mb-5">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-100 dark:bg-brand-500/20">
+        <QrCode className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+      </div>
+      <div>
+        <h2 id={id} className="text-base font-semibold text-gray-800 dark:text-white/90">
+          {TITLE}
+        </h2>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{SUBTITLE}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The code, link, QR code and actions, or the loading, error and unusable-code states. */
+function JoinCodePanel({ orgKey }: JoinCodeProps) {
+  const { data, isLoading, isError, refetch } = useCurrentOrganisation(orgKey);
+
+  return isLoading ? (
+    <div className="animate-pulse flex gap-5" aria-busy="true">
+      <div className="h-36 w-36 shrink-0 rounded-xl bg-gray-100 dark:bg-gray-800" />
+      <div className="flex-1 space-y-3">
+        <div className="h-10 rounded bg-gray-100 dark:bg-gray-800" />
+        <div className="h-10 rounded bg-gray-100 dark:bg-gray-800" />
+      </div>
+    </div>
+  ) : isError || !data ? (
+    <div
+      role="alert"
+      className="rounded-xl border border-error-200 bg-error-50 p-4 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"
+    >
+      Couldn't load your join code.{" "}
+      <button type="button" onClick={() => refetch()} className="font-medium underline">
+        Try again
+      </button>
+    </div>
+  ) : isJoinCode(data.slug) ? (
+    <JoinCodeDetails code={data.slug} organisationName={data.name} orgKey={orgKey} />
+  ) : (
+    <div
+      role="alert"
+      className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-400"
+    >
+      Your organisation's code{data.slug ? <> (<code className="break-all">{data.slug}</code>)</> : null} has
+      characters the member app doesn't accept, so members can't join with it yet. Email{" "}
+      <a href={`mailto:${SITE.email}`} className="font-medium underline">
+        {SITE.email}
+      </a>{" "}
+      and we'll fix it.
+    </div>
   );
 }
 
@@ -94,7 +124,7 @@ function JoinCodeDetails({ code, organisationName, orgKey }: { code: string; org
   const link = joinLink(code);
 
   // The poster uses the member app's brand name and logo when the user can read them
-  // (the Branding card on this page loads the same query).
+  // (on Settings, the Branding card loads the same query).
   const { data: branding } = useOrganisationWhitelabel(orgKey, canEditBranding(user));
   const displayName = branding?.brandName?.trim() || organisationName;
   const logoUrl = branding?.logoUrl ? safeLogoUrl(branding.logoUrl) : null;
