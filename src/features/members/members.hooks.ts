@@ -3,6 +3,9 @@
  * React Query hooks for member management
  */
 
+import { analyticsKeys } from "@/features/analytics/analytics.hooks";
+import { allGymsAnalyticsOptions } from "@/features/analytics/analytics.hooks";
+import type { GymAnalyticsResponse } from "@/features/analytics/analytics.api";
 import { useAuth } from "@/auth/auth.store";
 import { hasPermission, PERMISSIONS } from "@/auth/permissions";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -131,6 +134,7 @@ export const useCreateMember = () => {
     onSuccess: ({ member, loginDetailsSentTo, loginDetailsError }) => {
       // Invalidate and refetch members list
       queryClient.invalidateQueries({ queryKey: memberKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
 
       // One toast per outcome.
       if (loginDetailsError !== undefined) {
@@ -237,6 +241,7 @@ export const useActivateMember = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: "Member activated",
       });
@@ -265,6 +270,7 @@ export const useSuspendMember = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: "Member suspended",
       });
@@ -293,6 +299,7 @@ export const useCancelMember = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: "Member cancelled",
       });
@@ -350,6 +357,7 @@ export const useInviteMember = () => {
     onSuccess: (sent) => {
       // passwordChangeRequired changes with a new temporary password.
       queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: sent?.email ? `Login details sent to ${sent.email}` : "Login details sent",
       });
@@ -364,6 +372,18 @@ export const useInviteMember = () => {
   });
 };
 
+/** Transform org-wide analytics into the member stats the dashboard shows. */
+export const toMemberStats = (data: GymAnalyticsResponse) => ({
+  totalMembers: data.totalMembers || 0,
+  activeMembers: data.activeMembers || 0,
+  newThisMonth: data.newMembersThisMonth || 0,
+  monthlyRevenue: data.monthlyRevenue || 0,
+  totalMembersChange: data.growthRate ? `${data.growthRate >= 0 ? '+' : ''}${data.growthRate.toFixed(1)}%` : "+0%",
+  activeMembersChange: data.memberRetentionRate ? `${data.memberRetentionRate.toFixed(1)}%` : "0%",
+  newMembersChange: data.newMembersThisMonth > 0 ? `+${data.newMembersThisMonth}` : "0",
+  revenueChange: data.growthRate ? `${data.growthRate >= 0 ? '+' : ''}${data.growthRate.toFixed(1)}%` : "+0%",
+});
+
 /**
  * Get member stats from analytics API
  */
@@ -371,27 +391,9 @@ export const useMemberStats = () => {
   // Org-wide analytics include revenue: only users with analytics:view may load them.
   const { user } = useAuth();
   return useQuery({
+    ...allGymsAnalyticsOptions,
     enabled: hasPermission(user, PERMISSIONS.ANALYTICS_VIEW),
-    queryKey: memberKeys.stats(),
-    queryFn: async () => {
-      // Fetch analytics data for member stats
-      const { analyticsAPI } = await import("@/features/analytics/analytics.api");
-      const response = await analyticsAPI.getAllGymsAnalytics();
-      const data = response.data;
-
-      // Transform analytics data to member stats format
-      return {
-        totalMembers: data.totalMembers || 0,
-        activeMembers: data.activeMembers || 0,
-        newThisMonth: data.newMembersThisMonth || 0,
-        monthlyRevenue: data.monthlyRevenue || 0,
-        totalMembersChange: data.growthRate ? `${data.growthRate >= 0 ? '+' : ''}${data.growthRate.toFixed(1)}%` : "+0%",
-        activeMembersChange: data.memberRetentionRate ? `${data.memberRetentionRate.toFixed(1)}%` : "0%",
-        newMembersChange: data.newMembersThisMonth > 0 ? `+${data.newMembersThisMonth}` : "0",
-        revenueChange: data.growthRate ? `${data.growthRate >= 0 ? '+' : ''}${data.growthRate.toFixed(1)}%` : "+0%",
-      };
-    },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    select: toMemberStats,
   });
 };
 

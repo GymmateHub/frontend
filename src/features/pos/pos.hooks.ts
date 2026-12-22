@@ -4,6 +4,7 @@
  */
 
 import { useCurrency } from "@/utils/currency";
+import { analyticsKeys } from "@/features/analytics/analytics.hooks";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { posAPI, type CreateSaleRequest, type CompleteSaleRequest } from "./pos.api";
@@ -108,6 +109,7 @@ export const useQuickSale = () => {
     },
     onSuccess: (sale) => {
       queryClient.invalidateQueries({ queryKey: posKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: "Sale completed",
         description: `Sale ${sale.saleNumber} for ${format(sale.totalAmount)} processed successfully.`,
@@ -137,6 +139,7 @@ export const useCompleteSale = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: posKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({ title: "Sale completed" });
     },
     onError: (error: Error) => {
@@ -163,6 +166,7 @@ export const useCancelSale = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: posKeys.all });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({ title: "Sale cancelled" });
     },
     onError: (error: Error) => {

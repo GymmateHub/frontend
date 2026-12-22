@@ -43,14 +43,17 @@ export const maintenanceKeys = {
 /**
  * Fetch equipment by organisation
  */
+export const equipmentByOrganisationOptions = {
+  queryKey: equipmentKeys.byOrganisation(),
+  queryFn: async () => {
+    const response = await equipmentAPI.getByOrganisation();
+    return response.data;
+  },
+  staleTime: 5 * 60 * 1000,
+};
+
 export const useEquipmentByOrganisation = () => {
-  return useQuery({
-    queryKey: equipmentKeys.byOrganisation(),
-    queryFn: async () => {
-      const response = await equipmentAPI.getByOrganisation();
-      return response.data;
-    },
-  });
+  return useQuery(equipmentByOrganisationOptions);
 };
 
 /**
@@ -405,34 +408,33 @@ export const useCreateMaintenanceRecord = () => {
   });
 };
 
+/** Aggregate an equipment list into the headline counts. */
+export const toEquipmentStats = (equipment: EquipmentResponse[] | null | undefined) => {
+  const list = equipment || [];
+  const totalEquipment = list.length;
+  const operational = list.filter((e) => e.status === 'OPERATIONAL' || e.status === 'operational').length;
+  const needsMaintenance = list.filter((e) => e.status === 'NEEDS_MAINTENANCE' || e.status === 'needs_maintenance' || e.status === 'MAINTENANCE_DUE').length;
+  const outOfOrder = list.filter((e) => e.status === 'OUT_OF_ORDER' || e.status === 'out_of_order' || e.status === 'BROKEN').length;
+
+  return {
+    totalEquipment,
+    operational,
+    needsMaintenance,
+    outOfOrder,
+    maintenanceCostThisMonth: 0, // Would need a separate maintenance costs endpoint
+    operationalChange: operational > 0 ? `${operational}` : "0",
+    maintenanceChange: needsMaintenance > 0 ? `${needsMaintenance}` : "0",
+  };
+};
+
 /**
  * Get equipment stats by aggregating equipment data
  */
 export const useEquipmentStats = () => {
+  // Same list as the equipment screen, so the page makes one request, not two.
   return useQuery({
-    queryKey: equipmentKeys.stats(),
-    queryFn: async () => {
-      // Fetch all equipment for the organisation
-      const response = await equipmentAPI.getByOrganisation();
-      const equipment = response.data || [];
-
-      // Calculate stats from equipment list
-      const totalEquipment = equipment.length;
-      const operational = equipment.filter((e: EquipmentResponse) => e.status === 'OPERATIONAL' || e.status === 'operational').length;
-      const needsMaintenance = equipment.filter((e: EquipmentResponse) => e.status === 'NEEDS_MAINTENANCE' || e.status === 'needs_maintenance' || e.status === 'MAINTENANCE_DUE').length;
-      const outOfOrder = equipment.filter((e: EquipmentResponse) => e.status === 'OUT_OF_ORDER' || e.status === 'out_of_order' || e.status === 'BROKEN').length;
-
-      return {
-        totalEquipment,
-        operational,
-        needsMaintenance,
-        outOfOrder,
-        maintenanceCostThisMonth: 0, // Would need a separate maintenance costs endpoint
-        operationalChange: operational > 0 ? `${operational}` : "0",
-        maintenanceChange: needsMaintenance > 0 ? `${needsMaintenance}` : "0",
-      };
-    },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...equipmentByOrganisationOptions,
+    select: toEquipmentStats,
   });
 };
 

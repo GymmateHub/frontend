@@ -20,6 +20,7 @@ export interface UserProfile {
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;
+  permissions?: string[];
 }
 
 export interface UpdateProfileRequest {
@@ -29,14 +30,22 @@ export interface UpdateProfileRequest {
   email?: string;
 }
 
+/**
+ * The signed-in user's profile. One shared definition so the auth bootstrap (which refreshes
+ * permissions) and the profile screens read the same cache entry instead of each calling
+ * `/users/me`.
+ */
+export const myProfileOptions = {
+  queryKey: ["users", "me"] as const,
+  queryFn: async () => {
+    const response = await apiClient.get<ApiResponse<UserProfile>>(USERS.ME);
+    return response.data.data;
+  },
+  staleTime: 60 * 1000,
+};
+
 export function useMyProfile() {
-  return useQuery({
-    queryKey: ["users", "me"],
-    queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<UserProfile>>(USERS.ME);
-      return response.data.data;
-    },
-  });
+  return useQuery(myProfileOptions);
 }
 
 export function useUpdateProfile() {

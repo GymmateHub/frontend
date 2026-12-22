@@ -27,11 +27,18 @@ export const useGymAnalytics = (gymId: string) => {
   });
 };
 
+/**
+ * Org-wide analytics. The dashboard, members, classes and analytics screens all read this one
+ * payload, so they share one cache entry (and one request) and derive their own view with `select`.
+ */
+export const allGymsAnalyticsOptions = {
+  queryKey: analyticsKeys.allGyms(),
+  queryFn: async () => { const r = await analyticsAPI.getAllGymsAnalytics(); return r.data; },
+  staleTime: 5 * 60 * 1000,
+};
+
 export const useAllGymsAnalytics = () => {
-  return useQuery({
-    queryKey: analyticsKeys.allGyms(),
-    queryFn: async () => { const r = await analyticsAPI.getAllGymsAnalytics(); return r.data; },
-  });
+  return useQuery(allGymsAnalyticsOptions);
 };
 
 export const useAnalyticsDashboard = (gymId: string, period: AnalyticsPeriod = "LAST_30_DAYS") => {
