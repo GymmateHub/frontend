@@ -395,6 +395,11 @@ export const MESSAGE_TEMPLATES = {
     `/configurations/message-templates/${encodeURIComponent(templateKey)}/override`,
 } as const;
 
+export const WHITELABEL = {
+  ORGANISATION: "/whitelabel/organisation",
+  GYM: (gymId: string) => `/whitelabel/gyms/${gymId}`,
+} as const;
+
 export const POS = {
   SALES: "/pos/sales",
   QUICK_SALE: "/pos/sales/quick",

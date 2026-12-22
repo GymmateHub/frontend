@@ -2,13 +2,14 @@ import { Link } from "react-router";
 import { Building2, FileCode2, ArrowRight } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import { useAuth } from "../../auth/auth.store";
-import { hasPermission, PERMISSIONS } from "../../auth/permissions";
+import { canEditBranding, hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
 import GymProfileCard from "../../components/settings/GymProfileCard";
 import GymGalleryCard from "../../components/settings/GymGalleryCard";
 import BusinessHoursCard from "../../components/settings/BusinessHoursCard";
 import NotificationPreferencesCard from "../../components/settings/NotificationPreferencesCard";
 import SecurityCard from "../../components/settings/SecurityCard";
+import BrandingCard from "../../components/settings/BrandingCard";
 import { cardClass, secondaryButtonClass } from "../../components/settings/styles";
 
 export default function SettingsPage() {
@@ -16,6 +17,7 @@ export default function SettingsPage() {
   const { gym, isLoading } = useActiveGym();
   // PUT /gyms/{id}/gallery needs org:manage. A platform admin only has a gym here while acting inside an organisation.
   const canEditGallery = hasPermission(user, PERMISSIONS.ORG_MANAGE);
+  const brandingOrgKey = user?.actingOrg?.id ?? user?.organisationId ?? "current";
 
   return (
     <>
@@ -24,7 +26,7 @@ export default function SettingsPage() {
       <div className="space-y-6 max-w-4xl">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Settings</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage your gym profile, hours, and preferences</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage your gym profile, hours, branding, and preferences</p>
         </div>
 
         {isLoading ? (
@@ -52,6 +54,8 @@ export default function SettingsPage() {
             </Link>
           </div>
         )}
+
+        {canEditBranding(user) && <BrandingCard orgKey={brandingOrgKey} fallbackName={gym?.name} />}
 
         <section className={cardClass} aria-labelledby="message-templates-heading">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
