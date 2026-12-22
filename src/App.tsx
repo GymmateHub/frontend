@@ -126,6 +126,10 @@ export default function App() {
 
             {/* ── Misc ── */}
             <Route path="/unauthorized" element={<Unauthorized />} />
+            {/* 404 for every unknown URL, signed in or not. The groups above are
+                pathless layouts that own no URL prefix, so this one catch-all also
+                covers paths like /members/x and /login/x. Keep it outside
+                ProtectedRoute, which would send signed-out visitors to sign-in. */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
