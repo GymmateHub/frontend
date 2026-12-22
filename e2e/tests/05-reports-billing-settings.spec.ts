@@ -113,7 +113,8 @@ test('GMH-024/025: Settings page updates Gym Profile and persists Logo URL', asy
   const newStreet = `${stamp} Admiralty Way, Lekki`;
   const newLogo = `https://cdn.gymmatehub.test/logo-${stamp}.png`;
   await addressInput.fill(newStreet);
-  await page.getByLabel('Logo').fill(newLogo);
+  // exact: the Branding card's "Logo URL" field also contains "Logo".
+  await page.getByLabel('Logo', { exact: true }).fill(newLogo);
   await page.getByRole('button', { name: /Save Profile/i }).click();
 
   await expect.poll(() => sql(`select logo_url from gyms where id = '${gymId()}'`)).toBe(newLogo);

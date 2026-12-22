@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import SettingsPage from "./SettingsPage";
-import { makeGym, renderWithProviders } from "../../test/utils";
+import { makeGym, makeWhitelabelSettings, renderWithProviders } from "../../test/utils";
 
 const activeGym = vi.hoisted(() => vi.fn());
 vi.mock("../../features/gyms/useActiveGym", () => ({ useActiveGym: activeGym }));
@@ -9,9 +9,23 @@ vi.mock("../../features/gyms/gyms.hooks", () => ({
   useUpdateGym: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateGymBusinessSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock("../../auth/auth.store", () => ({ authAPI: { changePassword: vi.fn() } }));
+const auth = vi.hoisted(() => vi.fn());
+vi.mock("../../auth/auth.store", () => ({ authAPI: { changePassword: vi.fn() }, useAuth: auth }));
+const whitelabel = vi.hoisted(() => vi.fn());
+vi.mock("../../features/whitelabel/whitelabel.hooks", () => ({
+  useOrganisationWhitelabel: whitelabel,
+  useSaveOrganisationBranding: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 
-beforeEach(() => vi.clearAllMocks());
+const OWNER_PERMISSIONS = ["org:view", "org:manage", "org:billing", "staff:view", "members:view", "analytics:view"];
+const signedInAs = (permissions: string[], extra: Record<string, unknown> = {}) =>
+  auth.mockReturnValue({ user: { userId: "u-1", organisationId: "org-1", gymId: "gym-1", permissions, ...extra } });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  signedInAs(OWNER_PERMISSIONS);
+  whitelabel.mockReturnValue({ data: makeWhitelabelSettings(), isLoading: false, isError: false, refetch: vi.fn() });
+});
 
 describe("SettingsPage", () => {
   it("shows every settings section for the active gym", () => {
@@ -22,6 +36,7 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("heading", { name: "Gym Profile" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Business Hours" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Notification Preferences" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Message Templates" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Manage Templates/i })).toHaveAttribute("href", "/message-templates");
     expect(screen.getByRole("heading", { name: "Security" })).toBeInTheDocument();
@@ -58,5 +73,54 @@ describe("SettingsPage", () => {
     expect(document.querySelector("[aria-busy='true']")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("GymMate Center")).not.toBeInTheDocument();
     expect(screen.queryByText("No gym found for your account")).not.toBeInTheDocument();
+  });
+
+  describe("Branding", () => {
+    it("shows owners (org:manage) the organisation's branding", () => {
+      const gym = makeGym();
+      activeGym.mockReturnValue({ gym, gymId: gym.id, gyms: [gym], isLoading: false });
+      renderWithProviders(<SettingsPage />);
+
+      expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Brand Name")).toHaveValue("Iron Temple Fitness");
+      expect(whitelabel).toHaveBeenCalledWith("org-1");
+    });
+
+    it("stays available when the account has no gym yet, since branding belongs to the organisation", () => {
+      activeGym.mockReturnValue({ gym: undefined, gymId: "", gyms: [], isLoading: false });
+      renderWithProviders(<SettingsPage />);
+
+      expect(screen.getByText("No gym found for your account")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
+    });
+
+    it("is hidden without org:manage", () => {
+      signedInAs(["org:view", "members:view", "notifications:view"]);
+      const gym = makeGym();
+      activeGym.mockReturnValue({ gym, gymId: gym.id, gyms: [gym], isLoading: false });
+      renderWithProviders(<SettingsPage />);
+
+      expect(screen.queryByRole("heading", { name: "Branding" })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Brand Name")).not.toBeInTheDocument();
+      expect(whitelabel).not.toHaveBeenCalled();
+      // the rest of the page is unaffected
+      expect(screen.getByRole("heading", { name: "Gym Profile" })).toBeInTheDocument();
+    });
+
+    it("is hidden from a platform admin until they act inside an organisation, then edits that organisation", () => {
+      activeGym.mockReturnValue({ gym: undefined, gymId: "", gyms: [], isLoading: false });
+      signedInAs([...OWNER_PERMISSIONS, "platform:admin"], { organisationId: "platform-org" });
+      const { unmount } = renderWithProviders(<SettingsPage />);
+      expect(screen.queryByRole("heading", { name: "Branding" })).not.toBeInTheDocument();
+      unmount();
+
+      signedInAs([...OWNER_PERMISSIONS, "platform:admin"], {
+        organisationId: "platform-org",
+        actingOrg: { id: "org-acting", name: "Iron Peak" },
+      });
+      renderWithProviders(<SettingsPage />);
+      expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
+      expect(whitelabel).toHaveBeenCalledWith("org-acting");
+    });
   });
 });

@@ -129,6 +129,15 @@ export function canAccess(subject: AccessSubject | null | undefined, pathname: s
   return SCREEN_PERMISSIONS[match].some((p) => hasPermission(subject, p));
 }
 
+/**
+ * Can the user edit the organisation's branding (white-label settings, `org:manage`)?
+ * Branding belongs to an organisation, so a platform admin edits it only while acting inside one.
+ */
+export function canEditBranding(subject: AccessSubject | null | undefined): boolean {
+  if (!hasPermission(subject, P.ORG_MANAGE)) return false;
+  return !isPlatformAdmin(subject) || !!subject?.actingOrg;
+}
+
 /** Where the user lands after login (and when bounced off a screen they can't open). */
 export function homeFor(subject: AccessSubject | null | undefined): string {
   if (isPlatformAdmin(subject)) return subject?.actingOrg ? "/dashboard" : "/admin-dashboard";
