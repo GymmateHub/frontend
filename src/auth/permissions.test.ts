@@ -4,7 +4,7 @@ import { canAccess, canEditBranding, homeFor, type AccessSubject } from "./permi
 const owner: AccessSubject = {
   permissions: ["org:view", "org:manage", "org:billing", "staff:view", "staff:invite", "members:view", "members:manage",
     "plans:manage", "classes:manage", "bookings:manage", "leads:manage", "pos:operate", "inventory:manage",
-    "analytics:view", "notifications:view"],
+    "analytics:view", "notifications:view", "notifications:manage"],
 };
 const staff: AccessSubject = {
   permissions: ["org:view", "members:view", "members:manage", "leads:manage", "pos:operate", "inventory:manage",
@@ -27,6 +27,16 @@ describe("canAccess", () => {
     expect(canAccess(trainer, "/leads")).toBe(false);
     expect(canAccess(member, "/members")).toBe(false);
     expect(canAccess(member, "/member-app")).toBe(true);
+  });
+
+  it("keeps the Messages (campaigns) screen to people who can send them", () => {
+    expect(canAccess(owner, "/messages")).toBe(true);
+    expect(canAccess(staff, "/messages")).toBe(false);
+    expect(canAccess(trainer, "/messages")).toBe(false);
+    expect(canAccess(member, "/messages")).toBe(false);
+    // everyone with notifications:view still has the notifications inbox
+    expect(canAccess(staff, "/notifications")).toBe(true);
+    expect(canAccess(trainer, "/notifications")).toBe(true);
   });
 
   it("inherits rules for sub-paths", () => {
