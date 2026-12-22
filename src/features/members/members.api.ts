@@ -60,6 +60,20 @@ export interface MemberResponse {
   activatedAt: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Last sign-in to the member app (local date-time), null if they never signed in.
+   * Undefined when the backend predates the field: unknown.
+   */
+  lastLoginAt?: string | null;
+  /** True while the member still has an unused temporary password. Undefined on older backends. */
+  passwordChangeRequired?: boolean;
+}
+
+/** Reply to POST /members/{id}/invite: where the login details went and when the temporary password expires. */
+export interface MemberInviteResponse {
+  email: string;
+  /** ISO-8601 instant. */
+  expiresAt: string;
 }
 
 export interface MemberCreateRequest {
@@ -192,6 +206,12 @@ export const membersAPI = {
   // Sign waiver
   signWaiver: async (id: string): Promise<ApiResponse<MemberResponse>> => {
     const response = await apiClient.patch(MEMBERS.SIGN_WAIVER(id));
+    return response.data;
+  },
+
+  // Email the member their login details for the app (temporary password + app links)
+  inviteMember: async (id: string): Promise<ApiResponse<MemberInviteResponse>> => {
+    const response = await apiClient.post(MEMBERS.INVITE(id));
     return response.data;
   },
 };

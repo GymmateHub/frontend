@@ -1,11 +1,18 @@
 import { useAuth } from "../../auth/auth.store";
 import { hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
-import { useState } from "react";
-import { Users, Search, Plus, MoreHorizontal, UserCheck, UserX, XCircle } from "lucide-react";
+import { useId, useState } from "react";
+import { Users, Search, Plus, MoreHorizontal, UserCheck, UserX, XCircle, Mail, Smartphone } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
-import { useMembers, useActivateMember, useSuspendMember, useCancelMember, useCreateMember } from "../../features/members/members.hooks";
-import type { MemberCreateRequest } from "../../features/members/members.api";
+import {
+  useMembers,
+  useActivateMember,
+  useSuspendMember,
+  useCancelMember,
+  useCreateMember,
+  useInviteMember,
+} from "../../features/members/members.hooks";
+import type { MemberCreateRequest, MemberResponse } from "../../features/members/members.api";
 import { Modal } from "../../components/ui/modal";
 
 const statusColor: Record<string, string> = {
@@ -15,10 +22,36 @@ const statusColor: Record<string, string> = {
   inactive: "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400",
 };
 
+/**
+ * Login details can still help a member who hasn't signed in to the app, or who still has a
+ * temporary password. Older backends send neither field: offer it and let the server decide.
+ */
+const canSendLoginDetails = (m: MemberResponse) =>
+  m.lastLoginAt == null || m.passwordChangeRequired !== false;
+
+/** A quiet note on where the member is with the app; nothing when all is well or it's unknown. */
+function AppStatusHint({ member }: { member: MemberResponse }) {
+  const hint =
+    member.lastLoginAt === null
+      ? "Not on the app yet"
+      : member.lastLoginAt && member.passwordChangeRequired === true
+        ? "Hasn't set a password yet"
+        : null;
+  if (!hint) return null;
+  return (
+    <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+      <Smartphone className="h-3 w-3" aria-hidden="true" />
+      {hint}
+    </p>
+  );
+}
+
 function AddMemberModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const createMember = useCreateMember();
   const { gymId } = useActiveGym();
   const [form, setForm] = useState<MemberCreateRequest>({ email: "", firstName: "", lastName: "", phone: "" });
+  const [sendLoginDetails, setSendLoginDetails] = useState(true);
+  const loginDetailsId = useId();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,9 +64,12 @@ function AddMemberModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         phone: form.phone?.trim() || undefined,
         // Members are gym-scoped; without this the API rejects (or used to 500) the request.
         gymId: gymId || undefined,
+        // The hook keeps the member even when this email fails, and says so.
+        sendLoginDetails,
       });
       onClose();
       setForm({ email: "", firstName: "", lastName: "", phone: "" });
+      setSendLoginDetails(true);
     } catch {
       // error handled in hook
     }
@@ -73,6 +109,25 @@ function AddMemberModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
             placeholder="+234 000 0000"
           />
         </div>
+        <div className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-800 p-3">
+          <input
+            id={loginDetailsId}
+            type="checkbox"
+            checked={sendLoginDetails}
+            onChange={(e) => setSendLoginDetails(e.target.checked)}
+            aria-describedby={`${loginDetailsId}-help`}
+            className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-gray-300 accent-brand-500 cursor-pointer"
+          />
+          <div>
+            <label htmlFor={loginDetailsId} className="block text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+              Email login details for the app
+            </label>
+            <p id={`${loginDetailsId}-help`} className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              They&apos;ll get a temporary password and a link to download the GymMateHub app. The app asks them to
+              choose their own password the first time they sign in.
+            </p>
+          </div>
+        </div>
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
             Cancel
@@ -98,6 +153,9 @@ export default function MembersPage() {
   const activate = useActivateMember();
   const suspend = useSuspendMember();
   const cancel = useCancelMember();
+  const inviteMember = useInviteMember();
+  // Members whose login details are on the way (one request at a time each).
+  const [sendingTo, setSendingTo] = useState<ReadonlySet<string>>(new Set());
 
   const filtered = members.filter((m) => {
     const q = search.toLowerCase();
@@ -107,6 +165,23 @@ export default function MembersPage() {
   const handleActivate = (id: string) => { activate.mutate(id); setActiveMenu(null); };
   const handleSuspend = (id: string) => { suspend.mutate(id); setActiveMenu(null); };
   const handleCancel = (id: string) => { cancel.mutate(id); setActiveMenu(null); };
+  const handleSendLoginDetails = (id: string) => {
+    setActiveMenu(null);
+    if (sendingTo.has(id)) return;
+    setSendingTo((s) => new Set(s).add(id));
+    inviteMember
+      .mutateAsync(id)
+      .catch(() => {
+        // toasted by the hook
+      })
+      .finally(() =>
+        setSendingTo((s) => {
+          const next = new Set(s);
+          next.delete(id);
+          return next;
+        })
+      );
+  };
 
   return (
     <>
@@ -183,6 +258,7 @@ export default function MembersPage() {
                           <div>
                             <p className="text-sm font-medium text-gray-800 dark:text-white/90">{member.firstName} {member.lastName}</p>
                             <p className="text-xs text-gray-500 dark:text-gray-400">{member.email}</p>
+                            <AppStatusHint member={member} />
                           </div>
                         </div>
                       </td>
@@ -200,12 +276,24 @@ export default function MembersPage() {
                         <div className="relative">
 {canManage && (
                           <button onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)}
+                            aria-label={`Actions for ${member.firstName} ${member.lastName}`}
+                            aria-expanded={activeMenu === member.id}
                             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </button>)}
                           {activeMenu === member.id && (
-                            <div className="absolute right-0 top-8 z-10 w-44 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg py-1">
+                            <div className="absolute right-0 top-8 z-10 w-52 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg py-1">
+                              {canSendLoginDetails(member) && (
+                                <button
+                                  onClick={() => handleSendLoginDetails(member.id)}
+                                  disabled={sendingTo.has(member.id)}
+                                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                  <Mail className="h-4 w-4 text-brand-500" />
+                                  {sendingTo.has(member.id) ? "Sending..." : "Send login details"}
+                                </button>
+                              )}
                               <button onClick={() => handleActivate(member.id)} className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">
                                 <UserCheck className="h-4 w-4 text-success-500" /> Activate
                               </button>

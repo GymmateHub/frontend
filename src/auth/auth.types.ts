@@ -57,6 +57,23 @@ export interface LoginResponse {
   gymId: string | null;
   emailVerified: boolean;
   permissions?: string[];
+  /**
+   * A member signed in with the temporary password staff emailed them. No tokens come with it:
+   * the member app uses `passwordChangeToken` to set their own password. The web never stores it.
+   */
+  passwordChangeRequired?: boolean;
+  passwordChangeToken?: string | null;
+}
+
+/**
+ * Thrown by `login` for a member who still has a temporary password. They finish setting up in the
+ * mobile app (which asks for a new password); the web dashboard is for staff, so nothing is stored.
+ */
+export class PasswordChangeRequiredError extends Error {
+  constructor() {
+    super("Finish setting up your account in the GymMateHub app: it will ask you to choose your own password.");
+    this.name = "PasswordChangeRequiredError";
+  }
 }
 
 // Registration

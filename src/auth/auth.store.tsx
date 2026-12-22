@@ -15,12 +15,13 @@ import apiClient, { tokenStorage, waitForPendingRefresh } from "@/api/axios";
 import { queryClient } from "@/api/queryClient";
 import { AUTH, USERS } from "@/api/endpoints";
 import { canAccess, homeFor, type ActingOrg } from "./permissions";
-import type {
-  StoredUser,
-  LoginRequest,
-  LoginResponse,
-  AuthContextType,
-  GymSwitchResponse,
+import {
+  PasswordChangeRequiredError,
+  type StoredUser,
+  type LoginRequest,
+  type LoginResponse,
+  type AuthContextType,
+  type GymSwitchResponse,
 } from "./auth.types";
 
 // Storage Keys
@@ -387,7 +388,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           gymId,
           emailVerified,
           permissions,
+          passwordChangeRequired,
         } = response.data;
+
+        // A member with a temporary password gets no tokens, only a token for the app's
+        // set-password step. Members don't use the web: store nothing and say where to go.
+        if (passwordChangeRequired) {
+          throw new PasswordChangeRequiredError();
+        }
 
         // Check if email is verified
         if (!emailVerified) {
@@ -449,6 +457,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(response.message || "Login failed");
       }
     } catch (error) {
+      if (error instanceof PasswordChangeRequiredError) throw error;
       console.error("Login error:", getErrorMessage(error));
       throw new Error(getErrorMessage(error));
     }
