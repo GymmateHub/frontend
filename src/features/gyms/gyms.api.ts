@@ -30,6 +30,12 @@ export interface GymResponse {
   timezone: string | null;
   /** JSON string, see `BusinessHours` in utils/businessHours.ts. */
   businessHours: string | null;
+  /**
+   * Photo links (https) members see on the gym's page in the member app, first photo first.
+   * The backend always sends an array; older backends omit the field, so read it with
+   * `galleryUrlsOf` (features/gyms/gallery.ts), which treats a missing list as empty.
+   */
+  galleryUrls?: string[] | null;
   status: string;
   active: boolean;
   createdAt: string;
@@ -135,6 +141,11 @@ export interface BusinessSettingsUpdateRequest {
   maxMembers?: number;
 }
 
+/** Body of `PUT /gyms/{id}/gallery`: the whole list, in display order. `[]` clears it. */
+export interface GymGalleryUpdateRequest {
+  galleryUrls: string[];
+}
+
 export interface GymAreaCreateRequest {
   name: string;
   description?: string;
@@ -200,6 +211,15 @@ export const gymsAPI = {
     data: BusinessSettingsUpdateRequest
   ): Promise<ApiResponse<GymResponse>> => {
     const response = await apiClient.put(GYMS.BUSINESS_SETTINGS(id), data);
+    return response.data;
+  },
+
+  // Replace the gym's photo gallery
+  updateGallery: async (
+    id: string,
+    data: GymGalleryUpdateRequest
+  ): Promise<ApiResponse<GymResponse>> => {
+    const response = await apiClient.put(GYMS.GALLERY(id), data);
     return response.data;
   },
 

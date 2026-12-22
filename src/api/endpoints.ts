@@ -44,6 +44,8 @@ export const GYMS = {
   ADDRESS: (id: string) => `/gyms/${id}/address`,
   SUBSCRIPTION: (id: string) => `/gyms/${id}/subscription`,
   BUSINESS_SETTINGS: (id: string) => `/gyms/${id}/business-settings`,
+  /** PUT `{ galleryUrls }`, org:manage. Replaces the whole list. */
+  GALLERY: (id: string) => `/gyms/${id}/gallery`,
   ACTIVATE: (id: string) => `/gyms/${id}/activate`,
   DEACTIVATE: (id: string) => `/gyms/${id}/deactivate`,
   SUSPEND: (id: string) => `/gyms/${id}/suspend`,

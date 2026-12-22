@@ -1,15 +1,21 @@
 import { Link } from "react-router";
 import { Building2, FileCode2, ArrowRight } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
+import { useAuth } from "../../auth/auth.store";
+import { hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
 import GymProfileCard from "../../components/settings/GymProfileCard";
+import GymGalleryCard from "../../components/settings/GymGalleryCard";
 import BusinessHoursCard from "../../components/settings/BusinessHoursCard";
 import NotificationPreferencesCard from "../../components/settings/NotificationPreferencesCard";
 import SecurityCard from "../../components/settings/SecurityCard";
 import { cardClass, secondaryButtonClass } from "../../components/settings/styles";
 
 export default function SettingsPage() {
+  const { user } = useAuth();
   const { gym, isLoading } = useActiveGym();
+  // PUT /gyms/{id}/gallery needs org:manage. A platform admin only has a gym here while acting inside an organisation.
+  const canEditGallery = hasPermission(user, PERMISSIONS.ORG_MANAGE);
 
   return (
     <>
@@ -30,6 +36,7 @@ export default function SettingsPage() {
         ) : gym ? (
           <>
             <GymProfileCard key={`profile-${gym.id}`} gym={gym} />
+            {canEditGallery && <GymGalleryCard key={`gallery-${gym.id}`} gym={gym} />}
             <BusinessHoursCard key={`hours-${gym.id}`} gym={gym} />
             <NotificationPreferencesCard key={`notif-${gym.id}`} gymId={gym.id} />
           </>

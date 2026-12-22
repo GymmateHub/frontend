@@ -11,6 +11,7 @@ export type {
   GymUpdateRequest,
   AddressUpdateRequest,
   BusinessSettingsUpdateRequest,
+  GymGalleryUpdateRequest,
   GymAreaCreateRequest,
 } from "./gyms.api";
 
@@ -25,6 +26,7 @@ export {
   useUpdateGym,
   useUpdateGymAddress,
   useUpdateGymBusinessSettings,
+  useUpdateGymGallery,
   useDeleteGym,
   useActivateGym,
   useDeactivateGym,
