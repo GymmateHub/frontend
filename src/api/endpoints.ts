@@ -75,6 +75,8 @@ export const MEMBERS = {
   SUSPEND: (id: string) => `/members/${id}/suspend`,
   CANCEL: (id: string) => `/members/${id}/cancel`,
   SIGN_WAIVER: (id: string) => `/members/${id}/sign-waiver`,
+  /** Emails the member their sign-in email, a temporary password and the app links. */
+  INVITE: (id: string) => `/members/${id}/invite`,
 } as const;
 
 export const MEMBERSHIPS = {

@@ -2,16 +2,19 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { Smartphone } from "lucide-react";
 import { EyeCloseIcon, EyeIcon } from "../../icons";
 import Label from "../form/Label";
 import Input from "../form/input/InputField";
 import Button from "../ui/button/Button";
 import { useAuth } from "../../auth/auth.store";
-import type { LoginRequest } from "../../auth/auth.types";
+import { PasswordChangeRequiredError, type LoginRequest } from "../../auth/auth.types";
 
 export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A member signed in with their temporary password: they finish in the app.
+  const [memberSetupNotice, setMemberSetupNotice] = useState<string | null>(null);
   const { login } = useAuth();
   const location = useLocation();
   // Where ProtectedRoute sent us from, if the user tried a deep link.
@@ -22,6 +25,7 @@ export default function SignInForm() {
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<LoginRequest>();
 
@@ -42,8 +46,15 @@ export default function SignInForm() {
   const onSubmit = async (data: LoginRequest) => {
     try {
       setError(null);
+      setMemberSetupNotice(null);
       await login(data, from);
     } catch (err: unknown) {
+      if (err instanceof PasswordChangeRequiredError) {
+        // Not a failure, and not something to retry here: no error toast, no auto-dismiss.
+        resetField("password");
+        setMemberSetupNotice(err.message);
+        return;
+      }
       const msg =
         err instanceof Error ? err.message : "Invalid email or password";
       setError(msg);
@@ -63,6 +74,21 @@ export default function SignInForm() {
               Welcome back to GymMateHub
             </p>
           </div>
+
+          {memberSetupNotice && (
+            <div
+              role="status"
+              className="mb-4 flex gap-3 rounded-lg bg-brand-50 px-4 py-3 text-sm text-gray-700 dark:bg-brand-500/10 dark:text-gray-300"
+            >
+              <Smartphone className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-500" aria-hidden="true" />
+              <div>
+                <p className="font-medium text-gray-800 dark:text-white/90">{memberSetupNotice}</p>
+                <p className="mt-1">
+                  Your membership, bookings and check-ins are in the GymMateHub mobile app. This website is for gym staff.
+                </p>
+              </div>
+            </div>
+          )}
 
           {error && (
             <div

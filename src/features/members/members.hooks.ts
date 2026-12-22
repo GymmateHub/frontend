@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/auth.store";
 import { hasPermission, PERMISSIONS } from "@/auth/permissions";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { getErrorMessage } from "@/api/axios";
 import { membersAPI, type MemberResponse, type MemberCreateRequest } from "./members.api";
 
 // Query Keys
@@ -90,26 +91,65 @@ export const useMembersByStatus = (status: string) => {
   });
 };
 
+/** A server message as a sentence, so more text can follow it. */
+const asSentence = (message: string) => {
+  const trimmed = message.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
+export interface CreateMemberResult {
+  member: MemberResponse;
+  /** Where the login details went; undefined when none were asked for or they failed. */
+  loginDetailsSentTo?: string;
+  /** Why the login details weren't sent, when they were asked for and failed. */
+  loginDetailsError?: string;
+}
+
 /**
- * Create new member
+ * Create new member, and email their login details for the app when `sendLoginDetails` is set.
  */
 export const useCreateMember = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: MemberCreateRequest) => {
-      const response = await membersAPI.create(data);
-      return response.data;
+    mutationFn: async ({
+      sendLoginDetails,
+      ...data
+    }: MemberCreateRequest & { sendLoginDetails?: boolean }): Promise<CreateMemberResult> => {
+      const member = (await membersAPI.create(data)).data;
+      if (!sendLoginDetails) return { member };
+      // The member exists from here on: a failed email must not undo that.
+      // Staff can send the details again from the members list.
+      try {
+        const sent = (await membersAPI.inviteMember(member.id)).data;
+        return { member, loginDetailsSentTo: sent?.email || member.email };
+      } catch (error) {
+        return { member, loginDetailsError: getErrorMessage(error) || "The email couldn't be sent." };
+      }
     },
-    onSuccess: (newMember) => {
+    onSuccess: ({ member, loginDetailsSentTo, loginDetailsError }) => {
       // Invalidate and refetch members list
       queryClient.invalidateQueries({ queryKey: memberKeys.lists() });
 
-      toast({
-        title: "Member created successfully",
-        description: `${newMember.firstName} ${newMember.lastName} has been added.`,
-      });
+      // One toast per outcome.
+      if (loginDetailsError !== undefined) {
+        toast({
+          title: "Member added, but the login details weren't sent",
+          description: `${asSentence(loginDetailsError)} Use Send login details to try again.`,
+          variant: "destructive",
+        });
+      } else if (loginDetailsSentTo) {
+        toast({
+          title: "Member added",
+          description: `Login details sent to ${loginDetailsSentTo}.`,
+        });
+      } else {
+        toast({
+          title: "Member created successfully",
+          description: `${member.firstName} ${member.lastName} has been added.`,
+        });
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -288,6 +328,35 @@ export const useSignWaiver = () => {
     onError: (error: Error) => {
       toast({
         title: "Error signing waiver",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+};
+
+/**
+ * Email a member their login details for the app (temporary password + app links).
+ */
+export const useInviteMember = () => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await membersAPI.inviteMember(id);
+      return response.data;
+    },
+    onSuccess: (sent) => {
+      // passwordChangeRequired changes with a new temporary password.
+      queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      toast({
+        title: sent?.email ? `Login details sent to ${sent.email}` : "Login details sent",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error sending login details",
         description: error.message,
         variant: "destructive",
       });
