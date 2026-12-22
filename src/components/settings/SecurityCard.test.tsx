@@ -31,13 +31,19 @@ async function openAndFill(current: string, next: string, confirm: string) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("validatePasswordChange", () => {
-  const ok = { current: "OldPassword123!", newPass: "NewPassword456!", confirm: "NewPassword456!" };
+  const ok = { current: "Old!Pass9wXtkq2", newPass: "Vx8!pQw3#Rt6Zb5n", confirm: "Vx8!pQw3#Rt6Zb5n" };
 
   it("accepts a valid change", () => expect(validatePasswordChange(ok)).toBeNull());
   it("requires the current password", () => expect(validatePasswordChange({ ...ok, current: "" })).toMatch(/current/i));
   it("enforces the backend minimum length", () => {
     const short = "a".repeat(MIN_PASSWORD_LENGTH - 1);
     expect(validatePasswordChange({ ...ok, newPass: short, confirm: short })).toMatch(String(MIN_PASSWORD_LENGTH));
+  });
+  it("enforces the rest of the backend policy up front, not one rejected submit at a time", () => {
+    const sequential = "Zq7!kLm9#Rt4vWp2";
+    expect(validatePasswordChange({ ...ok, newPass: sequential, confirm: sequential })).toMatch(/sequences/);
+    const noSpecial = "NoSpecialChar9xZq";
+    expect(validatePasswordChange({ ...ok, newPass: noSpecial, confirm: noSpecial })).toMatch(/special character/);
   });
   it("requires matching confirmation", () => expect(validatePasswordChange({ ...ok, confirm: "different-pass-123" })).toMatch(/match/));
   it("rejects reusing the current password", () =>
@@ -47,15 +53,15 @@ describe("validatePasswordChange", () => {
 describe("SecurityCard", () => {
   it("calls the API and confirms success only after the server accepts", async () => {
     changePassword.mockResolvedValue({ success: true, message: "ok", data: undefined });
-    await openAndFill("OldPassword123!", "NewPassword456!", "NewPassword456!");
+    await openAndFill("Old!Pass9wXtkq2", "Vx8!pQw3#Rt6Zb5n", "Vx8!pQw3#Rt6Zb5n");
 
-    await waitFor(() => expect(changePassword).toHaveBeenCalledWith("OldPassword123!", "NewPassword456!"));
+    await waitFor(() => expect(changePassword).toHaveBeenCalledWith("Old!Pass9wXtkq2", "Vx8!pQw3#Rt6Zb5n"));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Password changed" })));
     expect(screen.queryByLabelText("Current Password")).not.toBeInTheDocument();
   });
 
   it("does not call the API when validation fails", async () => {
-    await openAndFill("OldPassword123!", "short", "short");
+    await openAndFill("Old!Pass9wXtkq2", "short", "short");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/at least 12/);
     expect(changePassword).not.toHaveBeenCalled();
@@ -64,7 +70,7 @@ describe("SecurityCard", () => {
 
   it("shows the server's message and never claims success when the current password is wrong", async () => {
     changePassword.mockRejectedValue(apiError(400, "Current password is incorrect"));
-    await openAndFill("WrongPassword123!", "NewPassword456!", "NewPassword456!");
+    await openAndFill("Wrong!Pass9wXtkq2", "Vx8!pQw3#Rt6Zb5n", "Vx8!pQw3#Rt6Zb5n");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Current password is incorrect");
     expect(toast).not.toHaveBeenCalled();

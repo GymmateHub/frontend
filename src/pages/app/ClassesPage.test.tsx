@@ -89,3 +89,14 @@ describe("ClassesPage", () => {
     expect(screen.getByText("72%")).toBeInTheDocument();
   });
 });
+
+describe("ClassesPage — Total Classes", () => {
+  it("counts the classes in the list, not this month's scheduled sessions", () => {
+    h.classes.mockReturnValue({ data: [{ id: "c1", name: "Yoga" }, { id: "c2", name: "Spin" }], isLoading: false });
+    h.stats.mockReturnValue({ data: { totalClasses: 0, averageAttendance: 0 } });
+    renderWithProviders(<ClassesPage />);
+
+    const card = screen.getByText("Total Classes").closest("div")!.parentElement!;
+    expect(card).toHaveTextContent("2");
+  });
+});

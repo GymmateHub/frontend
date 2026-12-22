@@ -29,7 +29,7 @@ function member(overrides: Record<string, unknown> = {}) {
     email: "ada@example.com",
     status: "ACTIVE",
     membershipNumber: "GM-0001",
-    joinedAt: "2026-12-01T09:00:00",
+    joinDate: "2026-12-01",
     ...overrides,
   };
 }
@@ -184,5 +184,14 @@ describe("MembersPage — Send login details", () => {
       if (text === hint) expect(screen.getByText(text)).toBeInTheDocument();
       else expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
+  });
+});
+
+describe("MembersPage — Joined column", () => {
+  it("shows the member's join date from the API's joinDate field", () => {
+    h.members = [{ id: "m1", firstName: "Ada", lastName: "Obi", email: "ada@example.test", phone: "+2348011111111", membershipNumber: "GM-1", status: "ACTIVE", joinDate: "2026-12-22" }];
+    renderWithProviders(<MembersPage />);
+
+    expect(screen.getByText(new Date(2026, 11, 22).toLocaleDateString())).toBeInTheDocument();
   });
 });

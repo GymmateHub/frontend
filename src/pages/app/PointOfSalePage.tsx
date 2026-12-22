@@ -43,6 +43,7 @@ export default function PointOfSalePage() {
   };
 
   const removeItem = (id: string) => setCart((prev) => prev.filter((i) => i.id !== id));
+  const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
 
   const handleCheckout = () => {
@@ -157,7 +158,7 @@ export default function PointOfSalePage() {
               <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">Current Cart</h2>
               {cart.length > 0 && (
                 <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-400 font-medium">
-                  {cart.reduce((s, i) => s + i.qty, 0)} items
+                  {itemCount} {itemCount === 1 ? "item" : "items"}
                 </span>
               )}
             </div>
@@ -172,7 +173,7 @@ export default function PointOfSalePage() {
                   <div key={item.id} className="flex items-center justify-between text-sm py-2 border-b border-gray-50 dark:border-gray-800/50">
                     <div className="flex-1 pr-2">
                       <p className="font-medium text-gray-800 dark:text-white/90 truncate">{item.name}</p>
-                      <p className="text-xs text-gray-400">{symbol}{item.price} each</p>
+                      <p className="text-xs text-gray-400">{symbol}{item.price.toLocaleString()} each</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button

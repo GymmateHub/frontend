@@ -140,7 +140,7 @@ export default function ClassesPage() {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard icon={<BookOpen className="h-6 w-6 text-brand-600 dark:text-brand-400" />} label="Total Classes" value={stats?.totalClasses ?? classes.length} color="bg-brand-100 dark:bg-brand-500/20" />
+          <StatCard icon={<BookOpen className="h-6 w-6 text-brand-600 dark:text-brand-400" />} label="Total Classes" value={classes.length} color="bg-brand-100 dark:bg-brand-500/20" />
           <StatCard icon={<Calendar className="h-6 w-6 text-blue-600 dark:text-blue-400" />} label="Today's Sessions" value={0} color="bg-blue-100 dark:bg-blue-500/20" />
           <StatCard icon={<Users className="h-6 w-6 text-success-600 dark:text-success-400" />} label="Total Enrolled" value={0} color="bg-success-100 dark:bg-success-500/20" />
           <StatCard icon={<TrendingUp className="h-6 w-6 text-warning-600 dark:text-warning-400" />} label="Avg Attendance" value={stats ? `${stats.averageAttendance.toFixed(0)}%` : "—"} color="bg-warning-100 dark:bg-warning-500/20" />
