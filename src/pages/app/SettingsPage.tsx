@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Building2, FileCode2, ArrowRight } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import { useAuth } from "../../auth/auth.store";
-import { canEditBranding, hasPermission, PERMISSIONS } from "../../auth/permissions";
+import { canEditBranding, canSeeJoinCode, hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
 import GymProfileCard from "../../components/settings/GymProfileCard";
 import GymGalleryCard from "../../components/settings/GymGalleryCard";
@@ -10,6 +10,7 @@ import BusinessHoursCard from "../../components/settings/BusinessHoursCard";
 import NotificationPreferencesCard from "../../components/settings/NotificationPreferencesCard";
 import SecurityCard from "../../components/settings/SecurityCard";
 import BrandingCard from "../../components/settings/BrandingCard";
+import JoinCodeCard from "../../components/settings/JoinCodeCard";
 import { cardClass, secondaryButtonClass } from "../../components/settings/styles";
 
 export default function SettingsPage() {
@@ -54,6 +55,8 @@ export default function SettingsPage() {
             </Link>
           </div>
         )}
+
+        {canSeeJoinCode(user) && <JoinCodeCard orgKey={brandingOrgKey} />}
 
         {canEditBranding(user) && <BrandingCard orgKey={brandingOrgKey} fallbackName={gym?.name} />}
 

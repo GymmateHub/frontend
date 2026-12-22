@@ -130,6 +130,15 @@ export function canAccess(subject: AccessSubject | null | undefined, pathname: s
 }
 
 /**
+ * Can the user see the organisation's member app join code (`org:view`)?
+ * Like branding, a platform admin has one only while acting inside an organisation.
+ */
+export function canSeeJoinCode(subject: AccessSubject | null | undefined): boolean {
+  if (!hasPermission(subject, P.ORG_VIEW)) return false;
+  return !isPlatformAdmin(subject) || !!subject?.actingOrg;
+}
+
+/**
  * Can the user edit the organisation's branding (white-label settings, `org:manage`)?
  * Branding belongs to an organisation, so a platform admin edits it only while acting inside one.
  */
