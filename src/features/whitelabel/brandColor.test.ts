@@ -40,7 +40,7 @@ describe("contrast", () => {
     expect(contrastRatio("#FFFFFF", "#000000")).toBeCloseTo(21, 5);
     expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
     expect(contrastRatio("#465FFF", "#465FFF")).toBe(1);
-    // GymMate blue on white, a known value
+    // GymMateHub blue on white, a known value
     expect(contrastRatio(DEFAULT_BRAND_COLOR, "#FFFFFF")).toBeCloseTo(4.84, 1);
   });
 });

@@ -121,7 +121,7 @@ describe("BrandingCard", () => {
     await vi.waitFor(() => expect(put).toHaveBeenCalled());
   });
 
-  it("previews the gym's name and GymMate blue when nothing is set yet", async () => {
+  it("previews the gym's name and GymMateHub blue when nothing is set yet", async () => {
     get.mockResolvedValue(
       ok(makeWhitelabelSettings({ brandName: null, primaryColor: null, secondaryColor: null, supportEmail: null, supportPhone: null }))
     );

@@ -167,7 +167,7 @@ function BrandingForm({
             value={values.primaryColor}
             pickerFallback={DEFAULT_BRAND_COLOR}
             error={errorFor("primaryColor")}
-            hint="Fills the header, buttons and membership card. Leave it empty for GymMate blue."
+            hint="Fills the header, buttons and membership card. Leave it empty for GymMateHub blue."
             onChange={(value) => update("primaryColor", value)}
             onBlur={touch("primaryColor")}
           />

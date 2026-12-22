@@ -7,10 +7,10 @@
 /** Brand colours are stored as `#RRGGBB`, the format the member app reads. */
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-/** GymMate's own brand colour. Members see it until their gym sets one. */
+/** GymMateHub's own brand colour. Members see it until their gym sets one. */
 export const DEFAULT_BRAND_COLOR = "#465FFF";
 
-/** The two text colours the app puts on a brand fill: white or GymMate's near-black (gray-950). */
+/** The two text colours the app puts on a brand fill: white or GymMateHub's near-black (gray-950). */
 export const TEXT_ON_FILL_LIGHT = "#FFFFFF";
 export const TEXT_ON_FILL_DARK = "#0C111D";
 
