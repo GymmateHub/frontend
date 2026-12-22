@@ -38,8 +38,9 @@ export const gymAreaKeys = {
  * Fetch all gyms
  */
 export const useGyms = () => {
+  // `getAll` and `getMyGyms` call the same endpoint: share one cache entry.
   return useQuery({
-    queryKey: gymKeys.lists(),
+    queryKey: gymKeys.myGyms(),
     queryFn: async () => {
       const response = await gymsAPI.getAll();
       return response.data;

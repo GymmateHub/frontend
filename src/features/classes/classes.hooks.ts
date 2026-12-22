@@ -3,6 +3,9 @@
  * React Query hooks for class management
  */
 
+import { analyticsKeys } from "@/features/analytics/analytics.hooks";
+import { allGymsAnalyticsOptions } from "@/features/analytics/analytics.hooks";
+import type { GymAnalyticsResponse } from "@/features/analytics/analytics.api";
 import { useAuth } from "@/auth/auth.store";
 import { hasPermission, PERMISSIONS } from "@/auth/permissions";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +74,7 @@ export const useCreateClass = () => {
     },
     onSuccess: (newClass) => {
       queryClient.invalidateQueries({ queryKey: classKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: "Class created successfully",
         description: `${newClass.name} has been added.`,
@@ -135,6 +139,7 @@ export const useDeleteClass = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: analyticsKeys.all }); // dashboard figures derive from this
       toast({
         title: "Class deleted",
       });
@@ -296,6 +301,20 @@ export const useCreateClassCategory = () => {
   });
 };
 
+/** Transform org-wide analytics into the class stats the classes screen shows. */
+export const toClassStats = (data: GymAnalyticsResponse) => {
+  const topClass = data.topClasses?.[0];
+  return {
+    totalClasses: data.classesThisMonth || 0,
+    averageAttendance: data.averageAttendance || 0,
+    popularTime: topClass?.name || "N/A",
+    monthlyRevenue: data.monthlyRevenue || 0,
+    totalClassesChange: data.classesThisMonth > 0 ? `+${data.classesThisMonth}` : "0",
+    attendanceChange: data.averageAttendance ? `${data.averageAttendance.toFixed(1)}%` : "0%",
+    revenueChange: data.growthRate ? `${data.growthRate >= 0 ? '+' : ''}${data.growthRate.toFixed(1)}%` : "+0%",
+  };
+};
+
 /**
  * Get class stats from analytics API
  */
@@ -303,29 +322,9 @@ export const useClassStats = () => {
   // Org-wide analytics include revenue: only users with analytics:view may load them.
   const { user } = useAuth();
   return useQuery({
+    ...allGymsAnalyticsOptions,
     enabled: hasPermission(user, PERMISSIONS.ANALYTICS_VIEW),
-    queryKey: classKeys.stats(),
-    queryFn: async () => {
-      // Fetch analytics data for class stats
-      const { analyticsAPI } = await import("@/features/analytics/analytics.api");
-      const response = await analyticsAPI.getAllGymsAnalytics();
-      const data = response.data;
-
-      // Get top class info if available
-      const topClass = data.topClasses?.[0];
-
-      // Transform analytics data to class stats format
-      return {
-        totalClasses: data.classesThisMonth || 0,
-        averageAttendance: data.averageAttendance || 0,
-        popularTime: topClass?.name || "N/A",
-        monthlyRevenue: data.monthlyRevenue || 0,
-        totalClassesChange: data.classesThisMonth > 0 ? `+${data.classesThisMonth}` : "0",
-        attendanceChange: data.averageAttendance ? `${data.averageAttendance.toFixed(1)}%` : "0%",
-        revenueChange: data.growthRate ? `${data.growthRate >= 0 ? '+' : ''}${data.growthRate.toFixed(1)}%` : "+0%",
-      };
-    },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    select: toClassStats,
   });
 };
 

@@ -13,8 +13,9 @@ import React, {
 import { useNavigate } from "react-router";
 import apiClient, { tokenStorage, waitForPendingRefresh } from "@/api/axios";
 import { queryClient } from "@/api/queryClient";
-import { AUTH, USERS } from "@/api/endpoints";
+import { AUTH } from "@/api/endpoints";
 import { detectCountry } from "@/utils/locale";
+import { myProfileOptions } from "@/features/users/users.hooks";
 import { canAccess, homeFor, type ActingOrg } from "./permissions";
 import {
   PasswordChangeRequiredError,
@@ -330,17 +331,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initAuth();
   }, []);
 
-  // Refresh permissions from /users/me on mount so backend role/permission changes take effect promptly.
+  // Refresh permissions from /users/me so backend role/permission changes take effect promptly.
+  // Going through the query cache means the several runs this effect makes (mount, the user
+  // being restored from storage, StrictMode in dev) and the profile screens share one request.
   useEffect(() => {
     if (!authStorage.getToken() || !authStorage.getUser()) return;
     let cancelled = false;
-    apiClient
-      .get(USERS.ME)
-      .then((res) => {
+    queryClient
+      .fetchQuery(myProfileOptions)
+      .then((profile) => {
         if (cancelled) return;
         const current = authStorage.getUser();
         if (!current) return;
-        const latestPermissions: string[] = res.data?.data?.permissions ?? [];
+        const latestPermissions: string[] = profile?.permissions ?? [];
         const changed =
           !current.permissions ||
           current.permissions.length !== latestPermissions.length ||

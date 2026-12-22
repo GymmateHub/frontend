@@ -40,6 +40,8 @@ export const useSubscriptionTiers = () => {
       const response = await billingAPI.getTiers();
       return response.data;
     },
+    // Plan tiers are reference data that changes on releases, not during a session.
+    staleTime: 60 * 60 * 1000,
   });
 };
 
