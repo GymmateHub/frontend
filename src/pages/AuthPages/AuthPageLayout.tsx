@@ -11,7 +11,7 @@ export default function AuthLayout({
 }) {
   return (
     <div className="relative bg-white z-1 dark:bg-gray-900">
-      <div className="relative flex flex-col w-full h-screen lg:flex-row dark:bg-gray-900">
+      <div className="relative flex flex-col w-full min-h-screen lg:flex-row dark:bg-gray-900">
         {/* Form side — ~70% */}
         <div className="flex w-full flex-col p-6 sm:p-10 lg:w-[70%]">
           <Link to="/" className="flex w-fit items-center">
@@ -21,7 +21,7 @@ export default function AuthLayout({
         </div>
 
         {/* Brand side — 30% */}
-        <div className="relative hidden h-full w-[30%] items-center bg-brand-950 dark:bg-white/5 lg:grid">
+        <div className="relative hidden w-[30%] items-center bg-brand-950 dark:bg-white/5 lg:sticky lg:top-0 lg:grid lg:h-screen lg:self-start">
           <div className="relative z-1 flex items-center justify-center">
             <GridShape />
             <div className="flex max-w-xs flex-col items-center px-8 text-center">

@@ -3,6 +3,7 @@
  * React Query hooks for POS sales, cash drawer, and reports
  */
 
+import { useCurrency } from "@/utils/currency";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { posAPI, type CreateSaleRequest, type CompleteSaleRequest } from "./pos.api";
@@ -98,6 +99,7 @@ export const usePosSummary = (gymId: string, startDate: string, endDate: string)
 export const useQuickSale = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { format } = useCurrency();
 
   return useMutation({
     mutationFn: async (data: CreateSaleRequest) => {
@@ -108,7 +110,7 @@ export const useQuickSale = () => {
       queryClient.invalidateQueries({ queryKey: posKeys.all });
       toast({
         title: "Sale completed",
-        description: `Sale ${sale.saleNumber} for $${sale.totalAmount.toFixed(2)} processed successfully.`,
+        description: `Sale ${sale.saleNumber} for ${format(sale.totalAmount)} processed successfully.`,
       });
     },
     onError: (error: Error) => {
