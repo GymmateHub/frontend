@@ -48,6 +48,7 @@ const Calendar = lazy(() => import("./pages/Calendar"));
 const UserProfiles = lazy(() => import("./pages/UserProfiles"));
 const NotFound = lazy(() => import("./pages/OtherPage/NotFound"));
 const Unauthorized = lazy(() => import("./pages/OtherPage/Unauthorized"));
+const SessionExpired = lazy(() => import("./pages/OtherPage/SessionExpired"));
 const MemberAppNotice = lazy(() => import("./pages/OtherPage/MemberAppNotice"));
 
 function RouteFallback() {
@@ -125,6 +126,10 @@ export default function App() {
             />
 
             {/* ── Misc ── */}
+            {/* 401: the session ended. The API client sends people here when it
+                can't renew the token; signed-in visitors go to their home screen. */}
+            <Route path="/session-expired" element={<PublicRoute><SessionExpired /></PublicRoute>} />
+            {/* 403: signed in, but not allowed */}
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

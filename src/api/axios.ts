@@ -192,6 +192,17 @@ const AUTH_401_EXEMPT_PATHS = [
 const isAuth401Exempt = (url?: string): boolean =>
   !!url && AUTH_401_EXEMPT_PATHS.some((path) => url.includes(path));
 
+/**
+ * The 401 page, for a session the API would not renew. It remembers the page
+ * the user was on so that signing in again returns there.
+ */
+const sessionExpiredUrl = (): string => {
+  const from = window.location.pathname;
+  return from && from !== "/"
+    ? `/session-expired?from=${encodeURIComponent(from)}`
+    : "/session-expired";
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiError>) => {
@@ -249,7 +260,7 @@ apiClient.interceptors.response.use(
         } catch (refreshError) {
           processQueue(refreshError as AxiosError, null);
           tokenStorage.clearAll();
-          window.location.href = "/login";
+          window.location.href = sessionExpiredUrl();
           throw refreshError;
         } finally {
           isRefreshing = false;

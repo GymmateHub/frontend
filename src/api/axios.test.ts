@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import type { AxiosAdapter, AxiosResponse } from "axios";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import axios, { type AxiosAdapter, type AxiosResponse } from "axios";
 import apiClient, { tokenStorage } from "./axios";
 
 const reject = (status: number, data: unknown): AxiosAdapter => (config) =>
@@ -12,8 +12,11 @@ const reject = (status: number, data: unknown): AxiosAdapter => (config) =>
   );
 
 const original = apiClient.defaults.adapter;
+const originalGlobal = axios.defaults.adapter;
 afterEach(() => {
   apiClient.defaults.adapter = original;
+  axios.defaults.adapter = originalGlobal;
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -48,5 +51,39 @@ describe("apiClient request headers", () => {
     await apiClient.get("/anything");
     expect(seen.Authorization).toBe("Bearer tok");
     expect(seen["X-Gym-Id"]).toBe("gym-9");
+  });
+});
+
+describe("apiClient expired sessions", () => {
+  // jsdom can't navigate, so stand in for window.location and read back the redirect.
+  const stubLocation = (pathname: string) => {
+    const location = { pathname, href: `http://localhost${pathname}` };
+    vi.stubGlobal("location", location);
+    return location;
+  };
+
+  it("sends the user to the 401 page, remembering the page, when the token can't be renewed", async () => {
+    tokenStorage.setAccessToken("old");
+    tokenStorage.setRefreshToken("revoked");
+    const location = stubLocation("/members");
+    apiClient.defaults.adapter = reject(401, { success: false, message: "Token expired" });
+    // The refresh call goes through the global axios instance.
+    axios.defaults.adapter = reject(401, { success: false, message: "Invalid refresh token" });
+
+    await expect(apiClient.get("/members")).rejects.toThrow();
+
+    expect(location.href).toBe("/session-expired?from=%2Fmembers");
+    expect(tokenStorage.getAccessToken()).toBeNull();
+    expect(tokenStorage.getRefreshToken()).toBeNull();
+  });
+
+  it("still sends a request with no refresh token to sign-in", async () => {
+    tokenStorage.setAccessToken("old");
+    const location = stubLocation("/members");
+    apiClient.defaults.adapter = reject(401, { success: false, message: "Token expired" });
+
+    await expect(apiClient.get("/members")).rejects.toThrow();
+
+    expect(location.href).toBe("/login");
   });
 });
