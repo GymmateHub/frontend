@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { HelmetProvider } from "react-helmet-async";
+import type { WhitelabelSettingsResponse } from "../features/whitelabel/whitelabel.api";
 
 export function renderWithProviders(ui: ReactElement, { route = "/" }: { route?: string } = {}) {
   const queryClient = new QueryClient({
@@ -35,6 +36,50 @@ export function makeGym(overrides: Record<string, unknown> = {}) {
     businessHours: null,
     status: "ACTIVE",
     active: true,
+    createdAt: "2026-01-01T00:00:00",
+    updatedAt: "2026-01-01T00:00:00",
+    ...overrides,
+  };
+}
+
+/** Organisation white-label settings as GET /whitelabel/organisation returns them. */
+export function makeWhitelabelSettings(
+  overrides: Partial<WhitelabelSettingsResponse> = {}
+): WhitelabelSettingsResponse {
+  return {
+    id: "wl-1",
+    organisationId: "org-1",
+    gymId: null,
+    brandName: "Iron Temple Fitness",
+    logoUrl: null,
+    faviconUrl: null,
+    primaryColor: "#E63946",
+    secondaryColor: "#1D3557",
+    customDomain: null,
+    emailHeaderLogoUrl: null,
+    emailFooterText: null,
+    supportEmail: "help@irontemple.example.com",
+    supportPhone: "+2348000000001",
+    smtpEnabled: false,
+    smtpHost: null,
+    smtpPort: null,
+    smtpUsername: null,
+    smtpPasswordMasked: null,
+    smtpSecurity: "STARTTLS",
+    smtpFromEmail: null,
+    smtpFromName: null,
+    whatsappEnabled: false,
+    whatsappProvider: "META_CLOUD_API",
+    whatsappPhoneNumber: null,
+    whatsappPhoneNumberId: null,
+    whatsappBusinessId: null,
+    whatsappApiKeyMasked: null,
+    newsletterEnabled: false,
+    newsletterProvider: "CUSTOM_SMTP",
+    newsletterApiKeyMasked: null,
+    newsletterListId: null,
+    newsletterSenderEmail: null,
+    newsletterSenderName: null,
     createdAt: "2026-01-01T00:00:00",
     updatedAt: "2026-01-01T00:00:00",
     ...overrides,
