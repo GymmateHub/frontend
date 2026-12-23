@@ -41,6 +41,9 @@ export const PERMISSIONS = {
   ACCESS_OPERATE: "access:operate",
   CLASSES_VIEW: "classes:view",
   CLASSES_MANAGE: "classes:manage",
+  /** Trainers: take, hand back and run their own sessions. */
+  CLASSES_TEACH: "classes:teach",
+  CHALLENGES_MANAGE: "challenges:manage",
   BOOKINGS_MANAGE: "bookings:manage",
   HEALTH_MANAGE: "health:manage",
   ANALYTICS_VIEW: "analytics:view",
@@ -71,9 +74,11 @@ export const SCREEN_PERMISSIONS: Record<string, string[]> = {
   "/dashboard": [P.ORG_VIEW],
   "/members": [P.MEMBERS_VIEW],
   "/plans": [P.PLANS_MANAGE],
-  "/classes": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE],
-  "/calendar": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE],
-  "/challenges": [P.CLASSES_MANAGE],
+  "/my-classes": [P.CLASSES_TEACH],
+  "/classes": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE, P.CLASSES_TEACH],
+  "/calendar": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE, P.CLASSES_TEACH],
+  // classes:manage covers a backend that doesn't send challenges:manage yet.
+  "/challenges": [P.CHALLENGES_MANAGE, P.CLASSES_MANAGE],
   "/equipment": [P.INVENTORY_MANAGE],
   "/inventory": [P.INVENTORY_MANAGE],
   "/pos": [P.POS_OPERATE],
@@ -152,5 +157,6 @@ export function canEditBranding(subject: AccessSubject | null | undefined): bool
 export function homeFor(subject: AccessSubject | null | undefined): string {
   if (isPlatformAdmin(subject)) return subject?.actingOrg ? "/dashboard" : "/admin-dashboard";
   if (hasPermission(subject, P.SELF_SERVICE)) return "/member-app";
+  if (hasPermission(subject, P.CLASSES_TEACH)) return "/my-classes";
   return "/dashboard";
 }

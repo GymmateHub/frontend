@@ -28,10 +28,12 @@ interface Props {
   scheduleId: string;
   /** Null when the class has no limit. */
   capacity: number | null;
+  /** Show who is booked without changing anything: a trainer looking at someone else's session. */
+  readOnly?: boolean;
 }
 
 /** Who is booked on a session, with check-in, cancelling and booking a member at the desk. */
-export default function SessionBookings({ gymId, scheduleId, capacity }: Props) {
+export default function SessionBookings({ gymId, scheduleId, capacity, readOnly = false }: Props) {
   const { data = [], isLoading, isError } = useSessionBookings(scheduleId);
   const { data: members = [] } = useMembers();
   const createBooking = useCreateBooking();
@@ -83,7 +85,7 @@ export default function SessionBookings({ gymId, scheduleId, capacity }: Props) 
                   <p className="truncate text-sm font-medium text-gray-800 dark:text-white/90">{name}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{statusLabel(b)}</p>
                 </div>
-                {b.status === "CONFIRMED" && (
+                {!readOnly && b.status === "CONFIRMED" && (
                   <div className="flex items-center gap-2">
                     {cancelling === b.id ? (
                       <>
@@ -143,7 +145,7 @@ export default function SessionBookings({ gymId, scheduleId, capacity }: Props) 
         </ul>
       )}
 
-      {!isLoading && !isError && !isFull && (
+      {!readOnly && !isLoading && !isError && !isFull && (
         <div className="mt-4">
           <label htmlFor="book-member" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
             Book a member

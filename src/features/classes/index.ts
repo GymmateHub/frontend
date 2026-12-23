@@ -13,12 +13,19 @@ export type {
   ClassCreateRequest,
   ClassScheduleCreateRequest,
   ClassCategoryCreateRequest,
+  TeamTrainer,
 } from "./classes.api";
 
 // Hooks
 export {
   classKeys,
   useClasses,
+  useClassesById,
+  useMySchedules,
+  useTeamTrainers,
+  trainerName,
+  useClaimSchedule,
+  useHandBackSchedule,
   useClass,
   useCreateClass,
   useUpdateClass,

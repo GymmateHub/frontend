@@ -8,13 +8,15 @@ import { allGymsAnalyticsOptions } from "@/features/analytics/analytics.hooks";
 import type { GymAnalyticsResponse } from "@/features/analytics/analytics.api";
 import { useAuth } from "@/auth/auth.store";
 import { hasPermission, PERMISSIONS } from "@/auth/permissions";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
   classesAPI,
   type ClassCreateRequest,
   type ClassScheduleCreateRequest,
   type ClassCategoryCreateRequest,
+  type ClassResponse,
+  type TeamTrainer,
 } from "./classes.api";
 
 // Query Keys
@@ -26,6 +28,8 @@ export const classKeys = {
   detail: (id: string) => [...classKeys.details(), id] as const,
   schedules: () => [...classKeys.all, "schedules"] as const,
   schedulesByGym: (gymId: string) => [...classKeys.schedules(), gymId] as const,
+  mySchedules: () => [...classKeys.schedules(), "mine"] as const,
+  trainers: () => [...classKeys.all, "trainers"] as const,
   schedule: (id: string) => [...classKeys.schedules(), "detail", id] as const,
   categories: () => [...classKeys.all, "categories"] as const,
   categoriesByGym: (gymId: string) => [...classKeys.categories(), gymId] as const,
@@ -45,6 +49,16 @@ export const useClasses = (gymId: string) => {
     enabled: !!gymId,
   });
 };
+
+/** The classes of several gyms, by class id: a trainer's sessions can be at any of them. */
+export const useClassesById = (gymIds: string[]): Map<string, ClassResponse> =>
+  useQueries({
+    queries: gymIds.map((gymId) => ({
+      queryKey: classKeys.list(gymId),
+      queryFn: async () => (await classesAPI.getAll(gymId)).data,
+    })),
+    combine: (results) => new Map(results.flatMap((r) => r.data ?? []).map((c) => [c.id, c])),
+  });
 
 /**
  * Fetch class by ID
@@ -167,6 +181,45 @@ export const useClassSchedules = (gymId: string) => {
     enabled: !!gymId,
   });
 };
+
+/** The sessions the signed-in trainer teaches; nothing for everyone else. */
+export const useMySchedules = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: classKeys.mySchedules(),
+    queryFn: async () => (await classesAPI.getMySchedules()).data,
+    enabled: hasPermission(user, PERMISSIONS.CLASSES_TEACH),
+  });
+};
+
+export const trainerName = (t: TeamTrainer) => [t.firstName, t.lastName].filter(Boolean).join(" ") || "Trainer";
+
+/** The organisation's active trainers. */
+export const useTeamTrainers = () =>
+  useQuery({
+    queryKey: classKeys.trainers(),
+    queryFn: async () => (await classesAPI.getTeamTrainers()).data,
+  });
+
+const useOwnSessionMutation = (run: (id: string) => Promise<unknown>, done: string, failed: string) => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () => toast({ title: done }),
+    onError: (error: Error) => toast({ title: failed, description: error.message, variant: "destructive" }),
+    // After a refusal too: another trainer may just have taken it.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: classKeys.schedules() }),
+  });
+};
+
+/** Take a session nobody teaches yet. */
+export const useClaimSchedule = () =>
+  useOwnSessionMutation((id) => classesAPI.claimSchedule(id), "The class is yours", "Couldn't take the class");
+
+/** Give up a session you teach. */
+export const useHandBackSchedule = () =>
+  useOwnSessionMutation((id) => classesAPI.handBackSchedule(id), "Class handed back", "Couldn't hand the class back");
 
 /**
  * Create class schedule

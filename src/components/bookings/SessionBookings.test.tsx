@@ -32,6 +32,14 @@ const show = (rows: unknown[], capacity: number | null = 2) => {
 beforeEach(() => vi.clearAllMocks());
 
 describe("SessionBookings", () => {
+  it("only shows who is booked when read-only", () => {
+    h.bookings.mockReturnValue({ data: [booking()], isLoading: false, isError: false });
+    renderWithProviders(<SessionBookings gymId="gym-1" scheduleId="s-1" capacity={2} readOnly />);
+    expect(screen.getByText("Ada Obi")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Book a member")).not.toBeInTheDocument();
+  });
+
   it("lists who is booked, not cancelled bookings, and checks a member in", async () => {
     show([booking(), booking({ id: "b-2", memberId: "m-2", status: "CANCELLED" })]);
     expect(screen.getByText("1 of 2 booked")).toBeInTheDocument();

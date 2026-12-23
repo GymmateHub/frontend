@@ -28,6 +28,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   { title: "Members", description: "View and manage gym members", path: "/members", icon: Users, category: "Navigation" },
   { title: "Leads", description: "Track prospective gym members", path: "/leads", icon: UserCheck, category: "Navigation" },
   { title: "Membership Plans", description: "Configure pricing and packages", path: "/plans", icon: CreditCard, category: "Navigation" },
+  { title: "My Classes", description: "The sessions you teach, and free ones to take", path: "/my-classes", icon: Calendar, category: "Navigation" },
   { title: "Classes", description: "Schedule and manage fitness classes", path: "/classes", icon: Calendar, category: "Navigation" },
   { title: "Calendar", description: "View daily and weekly schedules", path: "/calendar", icon: Calendar, category: "Navigation" },
   { title: "Point of Sale (POS)", description: "Process sales and payments", path: "/pos", icon: ShoppingCart, category: "Navigation" },

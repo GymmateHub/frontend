@@ -115,6 +115,8 @@ export const CLASS_SCHEDULES = {
   BASE: "/class-schedules",
   BY_ID: (id: string) => `/class-schedules/${id}`,
   BY_GYM: (gymId: string) => `/class-schedules/gym/${gymId}`,
+  MINE: "/class-schedules/mine",
+  CLAIM: (id: string) => `/class-schedules/${id}/claim`,
 } as const;
 
 export const CLASS_CATEGORIES = {
@@ -187,6 +189,7 @@ export const TRAINERS = {
   RATE: (id: string) => `/trainers/${id}/rate`,
   BY_USER: (userId: string) => `/trainers/user/${userId}`,
   AVAILABLE: "/trainers/available",
+  TEAM: "/trainers/team",
   ACTIVATE: (id: string) => `/trainers/${id}/activate`,
   DEACTIVATE: (id: string) => `/trainers/${id}/deactivate`,
   TOGGLE_ACCEPTING: (id: string) => `/trainers/${id}/toggle-accepting`,
