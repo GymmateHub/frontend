@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/api/axios";
-import { teamAPI, type InviteRequest } from "./team.api";
+import { teamAPI, type InviteRequest, type TrainerProfileUpdate } from "./team.api";
 
 export const teamKeys = {
   users: () => ["team", "users"] as const,
   invites: (gymId: string) => ["team", "invites", gymId] as const,
+  trainerProfile: (userId: string) => ["team", "trainer-profile", userId] as const,
 };
 
 /** Everyone in the organisation except members (the team: owner, managers, staff, trainers). */
@@ -59,6 +60,24 @@ export const useSetMemberActive = () => {
     mutationFn: async ({ id, active }: { id: string; active: boolean }) =>
       active ? teamAPI.activate(id) : teamAPI.deactivate(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: teamKeys.users() }),
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+};
+
+export const useTrainerProfile = (userId: string) =>
+  useQuery({
+    queryKey: teamKeys.trainerProfile(userId),
+    queryFn: async () => (await teamAPI.getTrainerProfile(userId)).data,
+  });
+
+export const useUpdateTrainerProfile = (userId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: TrainerProfileUpdate) => (await teamAPI.updateTrainerProfile(userId, data)).data,
+    onSuccess: (profile) => {
+      qc.setQueryData(teamKeys.trainerProfile(userId), profile);
+      toast.success("Trainer profile saved");
+    },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 };

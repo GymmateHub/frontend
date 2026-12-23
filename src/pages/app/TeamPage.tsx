@@ -14,7 +14,8 @@ import {
   useSetMemberActive,
   useTeam,
 } from "../../features/team/team.hooks";
-import { INVITABLE_ROLES, type InvitableRole } from "../../features/team/team.api";
+import { INVITABLE_ROLES, type InvitableRole, type TeamMember } from "../../features/team/team.api";
+import TrainerProfileForm from "../../components/team/TrainerProfileForm";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
@@ -56,6 +57,7 @@ export default function TeamPage() {
 
   const { isOpen, openModal, closeModal } = useModal();
   const [form, setForm] = useState(emptyForm);
+  const [trainer, setTrainer] = useState<TeamMember | null>(null);
 
   const submitInvite = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,7 +113,9 @@ export default function TeamPage() {
                   <th className="px-6 py-3">Email</th>
                   <th className="px-6 py-3">Role</th>
                   <th className="px-6 py-3">Status</th>
-                  {canManage && <th className="px-6 py-3" />}
+                  <th className="px-6 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -138,9 +142,18 @@ export default function TeamPage() {
                         <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
                           {m.active ? "Active" : "Deactivated"}
                         </td>
-                        {canManage && (
-                          <td className="px-6 py-4 text-right">
-                            {!isOwnerOrSelf && (
+                        <td className="px-6 py-4">
+                          <div className="flex justify-end gap-4 whitespace-nowrap">
+                            {m.role === "TRAINER" && (
+                              <button
+                                onClick={() => setTrainer(m)}
+                                aria-label={`${canManage ? "Edit" : "View"} profile of ${m.firstName} ${m.lastName}`}
+                                className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
+                              >
+                                {canManage ? "Edit profile" : "View profile"}
+                              </button>
+                            )}
+                            {canManage && !isOwnerOrSelf && (
                               <button
                                 onClick={() => setActive.mutate({ id: m.id, active: !m.active })}
                                 className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
@@ -148,8 +161,8 @@ export default function TeamPage() {
                                 {m.active ? "Deactivate" : "Reactivate"}
                               </button>
                             )}
-                          </td>
-                        )}
+                          </div>
+                        </td>
                       </tr>
                     );
                   })
@@ -198,6 +211,17 @@ export default function TeamPage() {
           </div>
         )}
       </div>
+
+      <Modal isOpen={!!trainer} onClose={() => setTrainer(null)} isFullscreen className="overflow-y-auto bg-white dark:bg-gray-900">
+        {trainer && (
+          <div className="mx-auto max-w-2xl p-6 sm:py-12">
+            <h3 className="mb-5 pr-12 text-2xl font-semibold text-gray-800 dark:text-white/90">
+              {trainer.firstName} {trainer.lastName}
+            </h3>
+            <TrainerProfileForm userId={trainer.id} readOnly={!canManage} onSaved={() => setTrainer(null)} />
+          </div>
+        )}
+      </Modal>
 
       <Modal isOpen={isOpen} onClose={closeModal} className="m-4 max-w-lg">
         <form onSubmit={submitInvite} className="space-y-4 p-6">
