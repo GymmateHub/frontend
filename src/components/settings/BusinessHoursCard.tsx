@@ -54,6 +54,13 @@ export default function BusinessHoursCard({ gym }: { gym: GymResponse }) {
         </h2>
       </div>
 
+      {/* The editor starts from suggested hours, which look the same as saved ones. */}
+      {!gym.businessHours && (
+        <p className="mb-4 rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-400">
+          Not saved yet. These are suggested hours, and members can't see them in the app until you press Save Hours.
+        </p>
+      )}
+
       <div className="space-y-2">
         {DAYS.map((day) => {
           const h = hours[day];
