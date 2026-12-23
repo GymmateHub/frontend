@@ -428,6 +428,12 @@ export const POS = {
   REPORT_TOP_ITEMS: (gymId: string) => `/pos/reports/gym/${gymId}/top-items`,
 } as const;
 
+export const CHALLENGES = {
+  BY_ID: (id: string) => `/challenges/${id}`,
+  BY_GYM: (gymId: string) => `/challenges/gym/${gymId}`,
+  PARTICIPANTS: (id: string) => `/challenges/${id}/participants`,
+} as const;
+
 export const LEADS = {
   BASE: "/leads",
   BY_ID: (id: string) => `/leads/${id}`,

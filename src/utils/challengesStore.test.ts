@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { loadChallenges, saveChallenges, validateChallengeDates, type Challenge } from "./challengesStore";
+import { loadChallenges, saveChallenges, validateChallengeDates, type LocalChallenge } from "./challengesStore";
 
-const sample: Challenge = {
+const sample: LocalChallenge = {
   id: "ch-1",
   title: "Summer Shred",
   description: "",
