@@ -29,6 +29,14 @@ describe("BusinessHoursCard", () => {
     expect(screen.getByLabelText("Monday closing time")).toHaveValue("21:15");
   });
 
+  it("says the suggested hours aren't saved, until the gym has some", () => {
+    const { rerender } = render(<BusinessHoursCard gym={gym({ businessHours: null })} />);
+    expect(screen.getByText(/Not saved yet/)).toBeInTheDocument();
+
+    rerender(<BusinessHoursCard gym={gym({ businessHours: JSON.stringify(DEFAULT_BUSINESS_HOURS) })} />);
+    expect(screen.queryByText(/Not saved yet/)).not.toBeInTheDocument();
+  });
+
   it("saves what the user edited, per day, as JSON", async () => {
     const user = userEvent.setup();
     render(<BusinessHoursCard gym={gym()} />);
