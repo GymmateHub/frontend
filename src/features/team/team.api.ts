@@ -6,7 +6,7 @@
 
 import apiClient from "@/api/axios";
 import type { ApiResponse } from "@/api/axios";
-import { AUTH, INVITES, USERS } from "@/api/endpoints";
+import { AUTH, INVITES, TRAINERS, USERS } from "@/api/endpoints";
 import type { LoginResponse } from "@/auth/auth.types";
 
 /** Roles a Gym Owner can invite (backend RolePermissions.INVITABLE_ROLES). */
@@ -61,7 +61,37 @@ export interface AcceptInviteRequest {
   phone?: string;
 }
 
+/** What members see of a trainer. Mirrors backend TeamTrainerResponse. */
+export interface TrainerProfile {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  profilePhotoUrl: string | null;
+  bio: string | null;
+  specializations: string[];
+  certifications: string[];
+  acceptingClients: boolean;
+}
+
+/** Mirrors backend TrainerProfileUpdateRequest: every field is replaced. */
+export type TrainerProfileUpdate = Pick<
+  TrainerProfile,
+  "profilePhotoUrl" | "bio" | "specializations" | "certifications"
+>;
+
+/** Limits enforced by the backend's TrainerProfile. */
+export const TRAINER_PROFILE_LIMITS = {
+  bio: 1000,
+  specializations: { count: 10, length: 50 },
+  certifications: { count: 20, length: 100 },
+} as const;
+
 export const teamAPI = {
+  getTrainerProfile: async (userId: string): Promise<ApiResponse<TrainerProfile>> =>
+    (await apiClient.get(TRAINERS.PROFILE(userId))).data,
+  updateTrainerProfile: async (userId: string, data: TrainerProfileUpdate): Promise<ApiResponse<TrainerProfile>> =>
+    (await apiClient.put(TRAINERS.PROFILE(userId), data)).data,
+
   getUsers: async (): Promise<ApiResponse<TeamMember[]>> => (await apiClient.get(USERS.BASE)).data,
   activate: async (id: string): Promise<ApiResponse<TeamMember>> => (await apiClient.patch(USERS.ACTIVATE(id))).data,
   deactivate: async (id: string): Promise<ApiResponse<TeamMember>> => (await apiClient.patch(USERS.DEACTIVATE(id))).data,

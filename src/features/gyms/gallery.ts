@@ -14,8 +14,8 @@ export function galleryUrlsOf(gym: Pick<GymResponse, "galleryUrls"> | null | und
   return Array.isArray(urls) ? urls.filter((url): url is string => typeof url === "string") : [];
 }
 
-/** Why a single link can't be in the gallery, or null when it can. Expects a trimmed link. */
-function problemWithUrl(url: string): string | null {
+/** Why a photo link can't be saved, or null when it can. Expects a trimmed link. */
+export function problemWithUrl(url: string): string | null {
   if (!url) return "Paste a link to a photo.";
   if (url.length > MAX_GALLERY_URL_LENGTH) {
     return `Links can be at most ${MAX_GALLERY_URL_LENGTH} characters. This one has ${url.length}.`;

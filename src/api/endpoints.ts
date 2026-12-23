@@ -191,6 +191,7 @@ export const TRAINERS = {
   BY_ID: (id: string) => `/trainers/${id}`,
   RATE: (id: string) => `/trainers/${id}/rate`,
   BY_USER: (userId: string) => `/trainers/user/${userId}`,
+  PROFILE: (userId: string) => `/trainers/user/${userId}/profile`,
   AVAILABLE: "/trainers/available",
   TEAM: "/trainers/team",
   ACTIVATE: (id: string) => `/trainers/${id}/activate`,
