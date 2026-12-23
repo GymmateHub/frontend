@@ -438,6 +438,12 @@ export const CHALLENGES = {
   PARTICIPANTS: (id: string) => `/challenges/${id}/participants`,
 } as const;
 
+export const REVIEWS = {
+  RATINGS: (gymId: string) => `/reviews/gym/${gymId}/ratings`,
+  FOR_STAFF: (gymId: string) => `/reviews/gym/${gymId}/staff`,
+  VISIBILITY: (id: string) => `/reviews/${id}/visibility`,
+} as const;
+
 export const LEADS = {
   BASE: "/leads",
   BY_ID: (id: string) => `/leads/${id}`,

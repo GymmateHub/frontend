@@ -21,6 +21,7 @@ const SCREENS: Record<string, Role[]> = {
   '/classes': ['MANAGER', 'STAFF', 'TRAINER'],
   '/calendar': ['MANAGER', 'STAFF', 'TRAINER'],
   '/challenges': ['MANAGER', 'TRAINER'],
+  '/reviews': ['MANAGER', 'STAFF', 'TRAINER'],
   '/equipment': ['MANAGER', 'STAFF'],
   '/inventory': ['MANAGER', 'STAFF'],
   '/pos': ['MANAGER', 'STAFF'],
