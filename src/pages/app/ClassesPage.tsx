@@ -25,7 +25,7 @@ interface GymClassItem {
   category?: { name?: string };
   categoryName?: string;
   description?: string;
-  capacity?: number;
+  capacity?: number | null;
   defaultCapacity?: number;
   durationMinutes?: number;
   defaultDuration?: number;

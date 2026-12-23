@@ -8,6 +8,7 @@ import { EventInput, DateSelectArg, EventClickArg } from "@fullcalendar/core";
 import { Modal } from "../components/ui/modal";
 import { useModal } from "../hooks/useModal";
 import PageMeta from "../components/common/PageMeta";
+import SessionBookings from "../components/bookings/SessionBookings";
 import { useAuth } from "../auth/auth.store";
 import { hasPermission, PERMISSIONS } from "../auth/permissions";
 import { useMyGyms } from "../features/gyms/gyms.hooks";
@@ -37,6 +38,7 @@ const Calendar: React.FC = () => {
   const { user } = useAuth();
   // Staff see the schedule; scheduling sessions needs classes:manage.
   const canSchedule = hasPermission(user, PERMISSIONS.CLASSES_MANAGE);
+  const canSeeBookings = hasPermission(user, PERMISSIONS.BOOKINGS_MANAGE);
   const { data: gyms = [] } = useMyGyms();
   const activeGymId = user?.gymId || gyms[0]?.id || "";
   const [selectedGymId, setSelectedGymId] = useState<string>(activeGymId);
@@ -56,6 +58,7 @@ const Calendar: React.FC = () => {
   const [classId, setClassId] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const classNames = new Map(classes.map((c: { id: string; name: string }) => [c.id, c.name]));
 
@@ -67,7 +70,14 @@ const Calendar: React.FC = () => {
     extendedProps: { calendar: statusColor[s.status?.toUpperCase()] ?? "primary" },
   }));
 
+  // The latest copy: its booked count changes while the window is open.
+  const session = editing && (schedules.find((s) => s.id === editing.id) ?? editing);
+  const sessionClass = classes.find((c) => c.id === session?.classId);
+  const capacity = session?.capacityOverride ?? sessionClass?.capacity ?? null;
+  const bookedCount = session?.bookedCount ?? 0;
+
   const resetForm = () => {
+    setConfirmDelete(false);
     setEditing(null);
     setClassId("");
     setStartTime("");
@@ -85,6 +95,7 @@ const Calendar: React.FC = () => {
   const handleEventClick = (clickInfo: EventClickArg) => {
     const schedule = schedules.find((s) => s.id === clickInfo.event.id);
     if (!schedule) return;
+    setConfirmDelete(false);
     setEditing(schedule);
     setClassId(schedule.classId);
     setStartTime(toLocalInput(schedule.startTime));
@@ -100,7 +111,15 @@ const Calendar: React.FC = () => {
       resetForm();
     };
     if (editing) {
-      updateSchedule.mutate({ id: editing.id, data: payload }, { onSuccess });
+      // The update replaces the whole session, so send back what this form doesn't show.
+      const data = {
+        ...payload,
+        trainerId: editing.trainerId ?? undefined,
+        areaId: editing.areaId ?? undefined,
+        capacityOverride: editing.capacityOverride ?? undefined,
+        priceOverride: editing.priceOverride ?? undefined,
+      };
+      updateSchedule.mutate({ id: editing.id, data }, { onSuccess });
     } else {
       createSchedule.mutate(payload, { onSuccess });
     }
@@ -108,6 +127,10 @@ const Calendar: React.FC = () => {
 
   const handleDelete = () => {
     if (!editing) return;
+    if (bookedCount > 0 && !confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
     deleteSchedule.mutate(editing.id, {
       onSuccess: () => {
         closeModal();
@@ -170,16 +193,17 @@ const Calendar: React.FC = () => {
             onClose={closeModal}
             className="max-w-[700px] p-6 lg:p-10"
           >
-            <div className="flex flex-col px-2 overflow-y-auto custom-scrollbar">
+            <div className="flex max-h-[80vh] flex-col px-2 overflow-y-auto custom-scrollbar">
               <div>
                 <h5 className="mb-2 font-semibold text-gray-800 modal-title text-theme-xl dark:text-white/90 lg:text-2xl">
-                  {editing ? "Edit Class Session" : "Schedule Class Session"}
+                  {!editing ? "Schedule Class Session" : canSchedule ? "Edit Class Session" : "Class Session"}
                 </h5>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Sessions appear on the members' mobile app for booking.
                 </p>
               </div>
-              <div className="mt-8">
+              {/* Without classes:manage the session can be read, not changed. */}
+              <fieldset className="mt-8" disabled={!canSchedule}>
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Class
@@ -236,16 +260,25 @@ const Calendar: React.FC = () => {
                     className={inputClass}
                   />
                 </div>
-              </div>
+              </fieldset>
+              {session && canSeeBookings && (
+                <SessionBookings key={session.id} gymId={effectiveGymId} scheduleId={session.id} capacity={capacity} />
+              )}
+              {confirmDelete && (
+                <p role="alert" className="mt-6 text-sm text-error-600 dark:text-error-400">
+                  {bookedCount === 1 ? "1 member is booked" : `${bookedCount} members are booked`} on this session.
+                  Deleting it removes their bookings, and they aren't told.
+                </p>
+              )}
               <div className="flex items-center gap-3 mt-6 modal-footer sm:justify-end">
-                {editing && (
+                {editing && canSchedule && (
                   <button
                     onClick={handleDelete}
                     disabled={deleteSchedule.isPending}
                     type="button"
                     className="flex justify-center rounded-lg border border-error-300 px-4 py-2.5 text-sm font-medium text-error-600 hover:bg-error-50 dark:border-error-700 dark:text-error-400 dark:hover:bg-error-500/10 disabled:opacity-50 sm:mr-auto"
                   >
-                    Delete
+                    {confirmDelete ? "Delete anyway" : "Delete"}
                   </button>
                 )}
                 <button
@@ -255,14 +288,16 @@ const Calendar: React.FC = () => {
                 >
                   Close
                 </button>
-                <button
-                  onClick={handleSave}
-                  disabled={isSaving || !classId || !startTime || !endTime}
-                  type="button"
-                  className="btn btn-success btn-update-event flex w-full justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
-                >
-                  {editing ? "Save Changes" : "Schedule"}
-                </button>
+                {canSchedule && (
+                  <button
+                    onClick={handleSave}
+                    disabled={isSaving || !classId || !startTime || !endTime}
+                    type="button"
+                    className="btn btn-success btn-update-event flex w-full justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
+                  >
+                    {editing ? "Save Changes" : "Schedule"}
+                  </button>
+                )}
               </div>
             </div>
           </Modal>
