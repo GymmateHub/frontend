@@ -8,7 +8,13 @@ import type { GymResponse } from "../../features/gyms/gyms.api";
 import PageMeta from "../../components/common/PageMeta";
 import { Modal } from "../../components/ui/modal";
 import { useModal } from "../../hooks/useModal";
-import { useClasses, useClassStats, useCreateClass, useClassCategories } from "../../features/classes/classes.hooks";
+import {
+  useClasses,
+  useClassStats,
+  useCreateClass,
+  useClassCategories,
+  useCreateClassCategory,
+} from "../../features/classes/classes.hooks";
 
 const categoryColor: Record<string, string> = {
   yoga: "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400",
@@ -22,14 +28,18 @@ const categoryColor: Record<string, string> = {
 interface GymClassItem {
   id: string;
   name: string;
-  category?: { name?: string };
-  categoryName?: string;
+  categoryId?: string | null;
   description?: string;
   capacity?: number;
   defaultCapacity?: number;
   durationMinutes?: number;
   defaultDuration?: number;
 }
+
+/** The category picker's "New category…" option. Category ids are UUIDs, so it can't clash with one. */
+const NEW_CATEGORY = "__new__";
+
+const emptyForm = { name: "", description: "", categoryId: "", newCategory: "", capacity: "20", durationMinutes: "60" };
 
 const inputClass =
   "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800";
@@ -61,15 +71,11 @@ export default function ClassesPage() {
   const { data: categories = [] } = useClassCategories(effectiveGymId);
   const { data: stats } = useClassStats();
   const createClass = useCreateClass();
+  const createCategory = useCreateClassCategory();
+  const saving = createClass.isPending || createCategory.isPending;
   const { isOpen, openModal, closeModal } = useModal();
 
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-    categoryId: "",
-    capacity: "20",
-    durationMinutes: "60",
-  });
+  const [form, setForm] = useState(emptyForm);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleCreate = async () => {
@@ -82,19 +88,31 @@ export default function ClassesPage() {
       setErrorMsg("Please select an active gym location.");
       return;
     }
+    if (form.categoryId === NEW_CATEGORY && !form.newCategory.trim()) {
+      setErrorMsg("Name the new category, or pick another.");
+      return;
+    }
 
     try {
+      // Only the category the owner picked: none means none, never the gym's first one.
+      let categoryId = form.categoryId || undefined;
+      if (categoryId === NEW_CATEGORY) {
+        const created = await createCategory.mutateAsync({ gymId: effectiveGymId, name: form.newCategory.trim() });
+        categoryId = created.id;
+        // If saving the class fails, trying again uses this category instead of making a second one.
+        setForm((f) => ({ ...f, categoryId: created.id, newCategory: "" }));
+      }
       await createClass.mutateAsync({
         gymId: effectiveGymId,
         name: form.name.trim(),
         description: form.description.trim() || undefined,
-        categoryId: form.categoryId || categories[0]?.id || "general",
+        categoryId,
         defaultCapacity: parseInt(form.capacity) || 20,
         defaultDuration: parseInt(form.durationMinutes) || 60,
         durationMinutes: parseInt(form.durationMinutes) || 60,
         capacity: parseInt(form.capacity) || 20,
       });
-      setForm({ name: "", description: "", categoryId: "", capacity: "20", durationMinutes: "60" });
+      setForm(emptyForm);
       closeModal();
     } catch (err) {
       setErrorMsg(getErrorMessage(err) || "Failed to create class");
@@ -166,14 +184,14 @@ export default function ClassesPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {classes.map((cls: GymClassItem) => {
-              const catKey = cls.category?.name?.toLowerCase() ?? "default";
-              const catColor = categoryColor[catKey] ?? categoryColor.default;
+              const categoryName = categories.find((c) => c.id === cls.categoryId)?.name;
+              const catColor = categoryColor[categoryName?.toLowerCase() ?? "default"] ?? categoryColor.default;
               return (
                 <div key={cls.id} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6 hover:shadow-sm transition-shadow">
                   <div className="flex items-start justify-between mb-3">
                     <h3 className="text-base font-semibold text-gray-800 dark:text-white/90 leading-tight">{cls.name}</h3>
-                    {cls.category && (
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${catColor}`}>{cls.category.name}</span>
+                    {categoryName && (
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${catColor}`}>{categoryName}</span>
                     )}
                   </div>
                   {cls.description && (
@@ -243,6 +261,33 @@ export default function ClassesPage() {
                 className={inputClass}
               />
             </div>
+            <div>
+              <label htmlFor="class-category" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Category
+              </label>
+              <select
+                id="class-category"
+                value={form.categoryId}
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                className={inputClass}
+              >
+                <option value="">No category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+                <option value={NEW_CATEGORY}>New category…</option>
+              </select>
+              {form.categoryId === NEW_CATEGORY && (
+                <input
+                  type="text"
+                  aria-label="New category name"
+                  value={form.newCategory}
+                  placeholder="e.g. Yoga, Strength, Cardio"
+                  onChange={(e) => setForm({ ...form, newCategory: e.target.value })}
+                  className={`${inputClass} mt-2`}
+                />
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Capacity (Persons)</label>
@@ -278,11 +323,11 @@ export default function ClassesPage() {
             </button>
             <button
               onClick={handleCreate}
-              disabled={createClass.isPending || !form.name.trim()}
+              disabled={saving || !form.name.trim()}
               type="button"
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto shadow-sm"
             >
-              {createClass.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Add Class
             </button>
           </div>
