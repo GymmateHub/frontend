@@ -9,6 +9,7 @@ vi.mock("../../features/gyms/gyms.hooks", () => ({
   useUpdateGym: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateGymBusinessSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateGymGallery: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateGymFacilities: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("../../auth/auth.store", () => ({ authAPI: { changePassword: vi.fn() }, useAuth: auth }));
@@ -37,6 +38,7 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("heading", { name: "Gym Profile" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Gallery" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Business Hours" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Facilities" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Notification Preferences" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Message Templates" })).toBeInTheDocument();
@@ -75,6 +77,39 @@ describe("SettingsPage", () => {
     expect(document.querySelector("[aria-busy='true']")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("GymMate Center")).not.toBeInTheDocument();
     expect(screen.queryByText("No gym found for your account")).not.toBeInTheDocument();
+  });
+
+  describe("Locations", () => {
+    it("says which location the gym settings are for when there are several", () => {
+      const first = makeGym();
+      const second = makeGym({ id: "gym-2", name: "Second Gym" });
+      activeGym.mockReturnValue({ gym: second, gymId: second.id, gyms: [first, second], isLoading: false });
+      renderWithProviders(<SettingsPage />);
+
+      expect(screen.getByText(/hours and facilities below are for/)).toHaveTextContent(
+        "The profile, photos, hours and facilities below are for Second Gym. Switch location at the top of the page."
+      );
+    });
+
+    it("says nothing about locations when there is only one", () => {
+      const gym = makeGym();
+      activeGym.mockReturnValue({ gym, gymId: gym.id, gyms: [gym], isLoading: false });
+      renderWithProviders(<SettingsPage />);
+
+      expect(screen.queryByText(/below are for/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Facilities", () => {
+    it("is hidden without org:manage, like the gallery", () => {
+      signedInAs(["org:view", "members:view"]);
+      const gym = makeGym();
+      activeGym.mockReturnValue({ gym, gymId: gym.id, gyms: [gym], isLoading: false });
+      renderWithProviders(<SettingsPage />);
+
+      expect(screen.queryByRole("heading", { name: "Facilities" })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Business Hours" })).toBeInTheDocument();
+    });
   });
 
   describe("Gallery", () => {

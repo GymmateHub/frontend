@@ -36,6 +36,11 @@ export interface GymResponse {
    * `galleryUrlsOf` (features/gyms/gallery.ts), which treats a missing list as empty.
    */
   galleryUrls?: string[] | null;
+  /**
+   * Facility keys (see FACILITY_GROUPS in features/gyms/facilities.ts) in catalog order, shown on
+   * the gym's page in the member app. Older backends omit the field; read it with `facilitiesOf`.
+   */
+  facilities?: string[] | null;
   status: string;
   active: boolean;
   createdAt: string;
@@ -146,6 +151,11 @@ export interface GymGalleryUpdateRequest {
   galleryUrls: string[];
 }
 
+/** Body of `PUT /gyms/{id}/facilities`: every facility the gym has. `[]` clears them. */
+export interface GymFacilitiesUpdateRequest {
+  facilities: string[];
+}
+
 export interface GymAreaCreateRequest {
   name: string;
   description?: string;
@@ -220,6 +230,15 @@ export const gymsAPI = {
     data: GymGalleryUpdateRequest
   ): Promise<ApiResponse<GymResponse>> => {
     const response = await apiClient.put(GYMS.GALLERY(id), data);
+    return response.data;
+  },
+
+  // Replace the gym's facilities
+  updateFacilities: async (
+    id: string,
+    data: GymFacilitiesUpdateRequest
+  ): Promise<ApiResponse<GymResponse>> => {
+    const response = await apiClient.put(GYMS.FACILITIES(id), data);
     return response.data;
   },
 

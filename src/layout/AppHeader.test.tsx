@@ -15,6 +15,7 @@ vi.mock("../context/SidebarContext", () => ({
 vi.mock("../components/common/ThemeToggleButton", () => ({ ThemeToggleButton: () => null }));
 vi.mock("../components/header/NotificationDropdown", () => ({ default: () => null }));
 vi.mock("../components/header/UserDropdown", () => ({ default: () => null }));
+vi.mock("../components/header/GymLocationSwitcher", () => ({ default: () => null }));
 const mockAuthState = vi.hoisted(() => ({
   user: {
     userId: "u-1",
