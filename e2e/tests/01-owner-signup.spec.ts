@@ -27,7 +27,7 @@ test('GMH-002: short password is rejected inline before any request', async ({ p
   page.on('request', r => { if (r.url().includes('/api/auth/register')) requests.push(r.url()); });
   await fillSignUp(page, 'short1!');
   await page.getByRole('button', { name: 'Sign Up' }).click();
-  await expect(page.getByText(/at least 12 characters/i)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /at least 12 characters/i })).toBeVisible();
   expect(requests, 'no register request for an invalid password').toEqual([]);
 });
 

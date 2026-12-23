@@ -31,6 +31,8 @@ export interface ClassResponse {
   categoryName: string;
   defaultDuration: number;
   defaultCapacity: number;
+  /** What the backend sends today; null when the class has no limit. */
+  capacity?: number | null;
   difficultyLevel: string;
   caloriesBurnedEstimate: number;
   equipmentNeeded: string[];
@@ -48,6 +50,8 @@ export interface ClassScheduleResponse {
   startTime: string; // ISO datetime
   endTime: string; // ISO datetime
   capacityOverride: number | null;
+  /** Confirmed bookings. */
+  bookedCount?: number | null;
   priceOverride: number | null;
   status: string;
   cancellationReason: string | null;
