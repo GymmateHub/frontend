@@ -30,7 +30,7 @@ describe("DirectoryListingCard", () => {
 
     await user.click(await findSwitch());
     const dialog = screen.getByRole("dialog", { name: "Make your gym public?" });
-    expect(dialog).toHaveTextContent("plans with their prices");
+    expect(dialog).toHaveTextContent("plans, with their prices");
     expect(dialog).toHaveTextContent("trainers' names, photos");
     expect(put).not.toHaveBeenCalled();
 
