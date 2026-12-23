@@ -1,9 +1,9 @@
 /**
- * Challenges are not supported by the backend yet, so the ones an owner creates are kept in
- * the browser, per gym. The Challenges page tells the user this.
+ * Challenges made before the backend supported them, kept in this browser per gym. The Challenges
+ * page offers to publish or remove them; nothing new is stored here. Their target is free text.
  */
 
-export interface Challenge {
+export interface LocalChallenge {
   id: string;
   title: string;
   description: string;
@@ -16,7 +16,7 @@ export interface Challenge {
 
 const key = (gymId: string) => `gymmate_challenges_${gymId || "unassigned"}`;
 
-const isChallenge = (value: unknown): value is Challenge => {
+const isChallenge = (value: unknown): value is LocalChallenge => {
   if (!value || typeof value !== "object") return false;
   const c = value as Record<string, unknown>;
   return (
@@ -31,7 +31,7 @@ const isChallenge = (value: unknown): value is Challenge => {
   );
 };
 
-export function loadChallenges(gymId: string): Challenge[] {
+export function loadChallenges(gymId: string): LocalChallenge[] {
   try {
     const raw = localStorage.getItem(key(gymId));
     const parsed = raw ? JSON.parse(raw) : [];
@@ -42,7 +42,7 @@ export function loadChallenges(gymId: string): Challenge[] {
 }
 
 /** @returns false if the browser refused the write (private mode, quota). */
-export function saveChallenges(gymId: string, challenges: Challenge[]): boolean {
+export function saveChallenges(gymId: string, challenges: LocalChallenge[]): boolean {
   try {
     localStorage.setItem(key(gymId), JSON.stringify(challenges));
     return true;

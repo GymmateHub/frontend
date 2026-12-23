@@ -108,11 +108,12 @@ test('GMH-012: owner creates a challenge', async () => {
   await page.getByRole('button', { name: /Create Challenge/i }).first().click();
   const title = `30-Day Shred ${stamp}`;
   await field(page, 'Challenge Title').fill(title);
-  await field(page, 'Target Goal').fill('20 Workouts');
+  await field(page, 'Classes to Attend').fill('20');
   await page.getByRole('button', { name: 'Create Challenge', exact: true }).last().click();
   await expect(page.getByText(title).first()).toBeVisible();
   await page.reload();
   await expect(page.getByText(title), 'challenge persists after reload').toBeVisible();
+  expect(sql(`select target_classes from challenges where title = '${title}' and gym_id = '${gymId()}'`)).toBe('20');
 });
 
 test('GMH-016: owner adds an inventory item with opening stock', async () => {
