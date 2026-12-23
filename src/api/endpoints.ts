@@ -27,6 +27,8 @@ export const ADMIN = {
 
 export const ORGANISATIONS = {
   CURRENT: "/organisations/current",
+  /** PUT `{ listed }`, org:billing (owners). Lists the gyms in the member app's public directory. */
+  DIRECTORY_LISTING: "/organisations/current/directory-listing",
   USAGE: "/organisations/current/usage",
   GYMS: "/organisations/current/gyms",
   GYMS_ACTIVE: "/organisations/current/gyms/active",
@@ -54,7 +56,6 @@ export const GYMS = {
   LOGO: (id: string) => `/gyms/${id}/logo`,
   WEBSITE: (id: string) => `/gyms/${id}/website`,
   COMPLETE_ONBOARDING: (id: string) => `/gyms/${id}/complete-onboarding`,
-  BY_CITY: (city: string) => `/gyms/city/${city}`,
   SUBSCRIPTION_EXPIRED: (id: string) => `/gyms/${id}/subscription/expired`,
 } as const;
 

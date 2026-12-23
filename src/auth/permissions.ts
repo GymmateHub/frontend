@@ -153,6 +153,15 @@ export function canEditBranding(subject: AccessSubject | null | undefined): bool
   return !isPlatformAdmin(subject) || !!subject?.actingOrg;
 }
 
+/**
+ * Can the user list the organisation in the member app's public directory (`org:billing`, owners)?
+ * Like branding, a platform admin can only while acting inside an organisation.
+ */
+export function canListInDirectory(subject: AccessSubject | null | undefined): boolean {
+  if (!hasPermission(subject, P.ORG_BILLING)) return false;
+  return !isPlatformAdmin(subject) || !!subject?.actingOrg;
+}
+
 /** Where the user lands after login (and when bounced off a screen they can't open). */
 export function homeFor(subject: AccessSubject | null | undefined): string {
   if (isPlatformAdmin(subject)) return subject?.actingOrg ? "/dashboard" : "/admin-dashboard";
