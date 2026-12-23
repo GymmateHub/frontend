@@ -5,21 +5,23 @@ import { AxiosError, type AxiosResponse } from "axios";
 import ClassesPage from "./ClassesPage";
 import { makeGym, renderWithProviders, lastOf } from "../../test/utils";
 
-vi.mock("../../auth/auth.store", () => ({ useAuth: () => ({ user: { gymId: "gym-1", permissions: ["classes:manage"] } }) }));
-vi.mock("../../features/gyms/gyms.hooks", () => ({ useMyGyms: () => ({ data: [makeGym()] }) }));
-
 const h = vi.hoisted(() => ({
+  permissions: ["classes:manage"],
   classes: vi.fn(),
   stats: vi.fn(),
   categories: vi.fn(),
   create: vi.fn(),
+  update: vi.fn(),
   createCategory: vi.fn(),
 }));
+vi.mock("../../auth/auth.store", () => ({ useAuth: () => ({ user: { gymId: "gym-1", permissions: h.permissions } }) }));
+vi.mock("../../features/gyms/gyms.hooks", () => ({ useMyGyms: () => ({ data: [makeGym()] }) }));
 vi.mock("../../features/classes/classes.hooks", () => ({
   useClasses: h.classes,
   useClassStats: h.stats,
   useClassCategories: h.categories,
   useCreateClass: () => ({ mutateAsync: h.create, isPending: false }),
+  useUpdateClass: () => ({ mutateAsync: h.update, isPending: false }),
   useCreateClassCategory: () => ({ mutateAsync: h.createCategory, isPending: false }),
 }));
 
@@ -28,10 +30,12 @@ const cardio = { id: "cat-cardio", gymId: "gym-1", name: "Cardio", description: 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.permissions = ["classes:manage"];
   h.classes.mockReturnValue({ data: [], isLoading: false });
   h.stats.mockReturnValue({ data: undefined });
   h.categories.mockReturnValue({ data: [] });
   h.create.mockResolvedValue({});
+  h.update.mockResolvedValue({});
   h.createCategory.mockResolvedValue({ ...cardio, id: "cat-new", name: "Strength" });
 });
 
@@ -188,6 +192,129 @@ describe("ClassesPage — category", () => {
     const card = (name: string) => screen.getByRole("heading", { name }).parentElement!;
     expect(card("Morning Flow")).toHaveTextContent("Yoga");
     expect(card("HIIT")).toHaveTextContent(/^HIIT$/);
+  });
+});
+
+describe("ClassesPage — editing a class", () => {
+  const flow = {
+    id: "c1",
+    name: "Morning Flow",
+    description: "Slow vinyasa",
+    categoryId: "cat-yoga",
+    capacity: 12,
+    durationMinutes: 45,
+    price: 15,
+    creditsRequired: 2,
+  };
+
+  beforeEach(() => {
+    h.categories.mockReturnValue({ data: [yoga, cardio] });
+    h.classes.mockReturnValue({ data: [flow], isLoading: false });
+  });
+
+  const openEdit = async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ClassesPage />);
+    await user.click(screen.getByRole("button", { name: "Edit Morning Flow" }));
+    return user;
+  };
+
+  it("opens the form filled in with the class", async () => {
+    await openEdit();
+
+    expect(screen.getByRole("heading", { name: "Edit Class" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/HIIT Power Hour/)).toHaveValue("Morning Flow");
+    expect(screen.getByPlaceholderText(/Brief summary/)).toHaveValue("Slow vinyasa");
+    expect(screen.getByLabelText("Category")).toHaveValue("cat-yoga");
+    expect(screen.getByDisplayValue("12")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("45")).toBeInTheDocument();
+  });
+
+  it("saves the changes with the new category, and sends price and credits back unchanged", async () => {
+    const user = await openEdit();
+
+    await user.type(screen.getByPlaceholderText(/HIIT Power Hour/), " Plus");
+    await user.selectOptions(screen.getByLabelText("Category"), "Cardio");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() =>
+      expect(h.update).toHaveBeenCalledWith({
+        id: "c1",
+        data: {
+          name: "Morning Flow Plus",
+          description: "Slow vinyasa",
+          durationMinutes: 45,
+          capacity: 12,
+          categoryId: "cat-cardio",
+          price: 15,
+          creditsRequired: 2,
+        },
+      })
+    );
+    expect(h.create).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Edit Class" })).not.toBeInTheDocument());
+  });
+
+  it("No category removes the class's category", async () => {
+    const user = await openEdit();
+
+    await user.selectOptions(screen.getByLabelText("Category"), "No category");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() => expect(h.update).toHaveBeenCalledTimes(1));
+    expect(h.update.mock.calls[0][0].data.categoryId).toBe("");
+  });
+
+  it("can move the class into a new category", async () => {
+    const user = await openEdit();
+
+    await user.selectOptions(screen.getByLabelText("Category"), "New category…");
+    await user.type(screen.getByLabelText("New category name"), "Mobility");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() => expect(h.update).toHaveBeenCalledTimes(1));
+    expect(h.createCategory).toHaveBeenCalledWith({ gymId: "gym-1", name: "Mobility" });
+    expect(h.update.mock.calls[0][0].data.categoryId).toBe("cat-new");
+  });
+
+  it("a category the gym doesn't have opens as No category", async () => {
+    h.classes.mockReturnValue({ data: [{ ...flow, categoryId: "1406a02e-0000-4000-8000-000000000000" }], isLoading: false });
+    await openEdit();
+
+    expect(screen.getByLabelText("Category")).toHaveValue("");
+  });
+
+  it("shows the API's reason when saving fails, and keeps the form open", async () => {
+    h.update.mockRejectedValue(
+      new AxiosError("Request failed with status code 400", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 400,
+        data: { message: "Category must be one of the gym's categories" },
+      } as AxiosResponse)
+    );
+    const user = await openEdit();
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(await screen.findByText("Category must be one of the gym's categories")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit Class" })).toBeInTheDocument();
+  });
+
+  it("Add Class after an edit starts with an empty form", async () => {
+    const user = await openEdit();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await user.click(screen.getByRole("button", { name: "Add Class" }));
+
+    expect(screen.getByRole("heading", { name: "Add New Class" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/HIIT Power Hour/)).toHaveValue("");
+    expect(screen.getByLabelText("Category")).toHaveValue("");
+  });
+
+  it("people who can't manage classes don't see Edit", () => {
+    h.permissions = ["classes:view"];
+    renderWithProviders(<ClassesPage />);
+
+    expect(screen.getByRole("heading", { name: "Morning Flow" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Edit/ })).not.toBeInTheDocument();
   });
 });
 

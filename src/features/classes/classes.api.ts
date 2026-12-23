@@ -78,6 +78,9 @@ export interface ClassCreateRequest {
   defaultCapacity?: number;
   durationMinutes?: number;
   capacity?: number;
+  /** An update replaces these too: send the class's current values to keep them. */
+  price?: number | null;
+  creditsRequired?: number | null;
   difficultyLevel?: string;
   caloriesBurnedEstimate?: number;
   equipmentNeeded?: string[];
