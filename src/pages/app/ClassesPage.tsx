@@ -1,6 +1,6 @@
 import { getErrorMessage } from "../../api/axios";
 import { useState } from "react";
-import { Calendar, Plus, Users, Clock, BookOpen, TrendingUp, X, Loader2, AlertCircle } from "lucide-react";
+import { Calendar, Plus, Users, Clock, BookOpen, TrendingUp, X, Loader2, AlertCircle, Pencil } from "lucide-react";
 import { useAuth } from "../../auth/auth.store";
 import { hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useMyGyms } from "../../features/gyms/gyms.hooks";
@@ -12,6 +12,7 @@ import {
   useClasses,
   useClassStats,
   useCreateClass,
+  useUpdateClass,
   useClassCategories,
   useCreateClassCategory,
 } from "../../features/classes/classes.hooks";
@@ -34,6 +35,8 @@ interface GymClassItem {
   defaultCapacity?: number;
   durationMinutes?: number;
   defaultDuration?: number;
+  price?: number | null;
+  creditsRequired?: number | null;
 }
 
 /** The category picker's "New category…" option. Category ids are UUIDs, so it can't clash with one. */
@@ -71,14 +74,43 @@ export default function ClassesPage() {
   const { data: categories = [] } = useClassCategories(effectiveGymId);
   const { data: stats } = useClassStats();
   const createClass = useCreateClass();
+  const updateClass = useUpdateClass();
   const createCategory = useCreateClassCategory();
-  const saving = createClass.isPending || createCategory.isPending;
+  const saving = createClass.isPending || updateClass.isPending || createCategory.isPending;
+  const canManage = hasPermission(user, PERMISSIONS.CLASSES_MANAGE);
   const { isOpen, openModal, closeModal } = useModal();
 
   const [form, setForm] = useState(emptyForm);
+  /** The class the form is editing; null when it adds one. */
+  const [editing, setEditing] = useState<GymClassItem | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleCreate = async () => {
+  const openAdd = () => {
+    // A half-typed new class survives closing the form, but not an edit in between.
+    if (editing) {
+      setEditing(null);
+      setForm(emptyForm);
+    }
+    setErrorMsg(null);
+    openModal();
+  };
+
+  const openEdit = (cls: GymClassItem) => {
+    setEditing(cls);
+    setForm({
+      name: cls.name,
+      description: cls.description ?? "",
+      // A category the gym doesn't have (older classes point at some) shows as none.
+      categoryId: categories.some((c) => c.id === cls.categoryId) ? cls.categoryId ?? "" : "",
+      newCategory: "",
+      capacity: String(cls.capacity ?? cls.defaultCapacity ?? 20),
+      durationMinutes: String(cls.durationMinutes ?? cls.defaultDuration ?? 60),
+    });
+    setErrorMsg(null);
+    openModal();
+  };
+
+  const handleSave = async () => {
     setErrorMsg(null);
     if (!form.name.trim()) {
       setErrorMsg("Class name is required.");
@@ -95,27 +127,40 @@ export default function ClassesPage() {
 
     try {
       // Only the category the owner picked: none means none, never the gym's first one.
-      let categoryId = form.categoryId || undefined;
+      let categoryId = form.categoryId;
       if (categoryId === NEW_CATEGORY) {
         const created = await createCategory.mutateAsync({ gymId: effectiveGymId, name: form.newCategory.trim() });
         categoryId = created.id;
         // If saving the class fails, trying again uses this category instead of making a second one.
         setForm((f) => ({ ...f, categoryId: created.id, newCategory: "" }));
       }
-      await createClass.mutateAsync({
-        gymId: effectiveGymId,
+      const details = {
         name: form.name.trim(),
         description: form.description.trim() || undefined,
-        categoryId,
-        defaultCapacity: parseInt(form.capacity) || 20,
-        defaultDuration: parseInt(form.durationMinutes) || 60,
         durationMinutes: parseInt(form.durationMinutes) || 60,
         capacity: parseInt(form.capacity) || 20,
-      });
+      };
+      if (editing) {
+        await updateClass.mutateAsync({
+          id: editing.id,
+          // The backend replaces every field, so price and credits go back as they were.
+          // An empty categoryId removes the category.
+          data: { ...details, categoryId, price: editing.price ?? null, creditsRequired: editing.creditsRequired ?? null },
+        });
+      } else {
+        await createClass.mutateAsync({
+          gymId: effectiveGymId,
+          ...details,
+          categoryId: categoryId || undefined,
+          defaultCapacity: details.capacity,
+          defaultDuration: details.durationMinutes,
+        });
+      }
+      setEditing(null);
       setForm(emptyForm);
       closeModal();
     } catch (err) {
-      setErrorMsg(getErrorMessage(err) || "Failed to create class");
+      setErrorMsg(getErrorMessage(err) || (editing ? "Failed to update class" : "Failed to create class"));
     }
   };
 
@@ -142,12 +187,9 @@ export default function ClassesPage() {
                 ))}
               </select>
             )}
-{hasPermission(user, PERMISSIONS.CLASSES_MANAGE) && (
+{canManage && (
             <button
-              onClick={() => {
-                setErrorMsg(null);
-                openModal();
-              }}
+              onClick={openAdd}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium transition-colors shadow-sm"
             >
               <Plus className="h-4 w-4" />
@@ -208,6 +250,17 @@ export default function ClassesPage() {
                         {cls.durationMinutes ?? cls.defaultDuration}m
                       </span>
                     )}
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => openEdit(cls)}
+                        aria-label={`Edit ${cls.name}`}
+                        className="ml-auto -mr-2 flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-brand-500 hover:bg-brand-50 hover:text-brand-600 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -216,16 +269,16 @@ export default function ClassesPage() {
         )}
       </div>
 
-      {/* Add Class Modal */}
+      {/* Add / Edit Class Modal */}
       <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[550px] p-6 lg:p-8">
         <div className="flex flex-col">
           <div className="flex items-start justify-between">
             <div>
               <h5 className="mb-2 font-semibold text-gray-800 text-theme-xl dark:text-white/90 lg:text-2xl">
-                Add New Class
+                {editing ? "Edit Class" : "Add New Class"}
               </h5>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Register a new fitness class offering for your schedule.
+                {editing ? "Change the class's details or category." : "Register a new fitness class offering for your schedule."}
               </p>
             </div>
             <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
@@ -322,13 +375,13 @@ export default function ClassesPage() {
               Cancel
             </button>
             <button
-              onClick={handleCreate}
+              onClick={handleSave}
               disabled={saving || !form.name.trim()}
               type="button"
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto shadow-sm"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Add Class
+              {editing ? "Save Changes" : "Add Class"}
             </button>
           </div>
         </div>
