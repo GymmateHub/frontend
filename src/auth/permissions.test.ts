@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAccess, canEditBranding, canSeeJoinCode, homeFor, type AccessSubject } from "./permissions";
+import { canAccess, canEditBranding, canListInDirectory, canSeeJoinCode, homeFor, type AccessSubject } from "./permissions";
 
 const owner: AccessSubject = {
   permissions: ["org:view", "org:manage", "org:billing", "staff:view", "staff:invite", "members:view", "members:manage",
@@ -80,6 +80,20 @@ describe("canEditBranding", () => {
   it("lets a platform admin edit branding only while acting inside an organisation", () => {
     expect(canEditBranding(superAdmin)).toBe(false);
     expect(canEditBranding({ ...superAdmin, actingOrg: { id: "org-1", name: "Iron Peak" } })).toBe(true);
+  });
+});
+
+describe("canListInDirectory", () => {
+  it("is for owners: managing the organisation isn't enough", () => {
+    expect(canListInDirectory(owner)).toBe(true);
+    expect(canListInDirectory({ permissions: ["org:view", "org:manage"] })).toBe(false);
+    expect(canListInDirectory(staff)).toBe(false);
+    expect(canListInDirectory(null)).toBe(false);
+  });
+
+  it("lets a platform admin only while acting inside an organisation", () => {
+    expect(canListInDirectory(superAdmin)).toBe(false);
+    expect(canListInDirectory({ ...superAdmin, actingOrg: { id: "org-1", name: "Iron Peak" } })).toBe(true);
   });
 });
 

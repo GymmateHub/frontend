@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { organisationAPI } from "./organisation.api";
 
 export const organisationKeys = {
@@ -15,6 +16,27 @@ export const useCurrentOrganisation = (orgKey: string, enabled = true) => {
     queryFn: async () => {
       const response = await organisationAPI.getCurrent();
       return response.data;
+    },
+  });
+};
+
+/** Lists the organisation's gyms in the public directory, or takes them out (`org:billing`). The card shows errors. */
+export const useSetDirectoryListed = (orgKey: string) => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (listed: boolean) => {
+      const response = await organisationAPI.setDirectoryListed(listed);
+      return response.data;
+    },
+    onSuccess: (saved, listed) => {
+      queryClient.setQueryData(organisationKeys.current(orgKey), saved);
+      toast(
+        listed
+          ? { title: "You're in the directory", description: "Anyone with the app can now find your gym." }
+          : { title: "You're out of the directory", description: "Your gym no longer shows to people who aren't members." }
+      );
     },
   });
 };

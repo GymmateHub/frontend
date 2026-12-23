@@ -7,6 +7,8 @@ export interface CurrentOrganisation {
   name: string;
   /** Also the join code members enter in the app. */
   slug: string;
+  /** Whether anyone can find the gyms in the member app. Missing on backends from before the directory. */
+  directoryListed?: boolean;
 }
 
 async function getCurrent(): Promise<ApiResponse<CurrentOrganisation>> {
@@ -14,4 +16,9 @@ async function getCurrent(): Promise<ApiResponse<CurrentOrganisation>> {
   return response.data;
 }
 
-export const organisationAPI = { getCurrent };
+async function setDirectoryListed(listed: boolean): Promise<ApiResponse<CurrentOrganisation>> {
+  const response = await apiClient.put<ApiResponse<CurrentOrganisation>>(ORGANISATIONS.DIRECTORY_LISTING, { listed });
+  return response.data;
+}
+
+export const organisationAPI = { getCurrent, setDirectoryListed };

@@ -199,4 +199,21 @@ describe("SettingsPage", () => {
       expect(whitelabel).toHaveBeenCalledWith("org-acting");
     });
   });
+
+  describe("Directory listing", () => {
+    const DIRECTORY = /directory$/;
+    const gym = makeGym();
+
+    it("is for owners, not managers", () => {
+      activeGym.mockReturnValue({ gym, gymId: gym.id, gyms: [gym], isLoading: false });
+      const { unmount } = renderWithProviders(<SettingsPage />);
+      expect(screen.getByRole("heading", { name: DIRECTORY })).toBeInTheDocument();
+      unmount();
+
+      signedInAs(OWNER_PERMISSIONS.filter((p) => p !== "org:billing"));
+      renderWithProviders(<SettingsPage />);
+      expect(screen.queryByRole("heading", { name: DIRECTORY })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Branding" })).toBeInTheDocument();
+    });
+  });
 });
