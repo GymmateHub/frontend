@@ -490,6 +490,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const switchGym = async (gymId: string) => {
+    const current = authStorage.getUser();
+    // A platform admin acting inside an organisation has no gym in the token: the API takes the
+    // gym from X-Gym-Id (checked against the organisation), so only the stored gym changes.
+    if (current?.actingOrg) {
+      const updated: StoredUser = { ...current, gymId };
+      tokenStorage.setCurrentGym(gymId);
+      authStorage.setUser(updated);
+      setUser(updated);
+      await queryClient.invalidateQueries();
+      return;
+    }
     try {
       setIsLoading(true);
       await waitForPendingRefresh();

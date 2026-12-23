@@ -3,7 +3,7 @@
  * React Query hooks for gym management
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
   gymsAPI,
@@ -218,6 +218,19 @@ export const useUpdateGymBusinessSettings = () => {
 };
 
 /**
+ * Settings reads the active gym from the gym list, so a saved gym goes there right away (its cards
+ * compare against it to know there is nothing left to save), then both list and detail refetch.
+ */
+function putSavedGym(queryClient: QueryClient, id: string, saved: Partial<GymResponse>) {
+  queryClient.setQueriesData<GymResponse[]>({ queryKey: gymKeys.lists() }, (gyms) =>
+    Array.isArray(gyms) ? gyms.map((gym) => (gym.id === id ? { ...gym, ...saved } : gym)) : gyms
+  );
+  queryClient.setQueryData<GymResponse>(gymKeys.detail(id), (gym) => (gym ? { ...gym, ...saved } : gym));
+  queryClient.invalidateQueries({ queryKey: gymKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: gymKeys.detail(id) });
+}
+
+/**
  * Replace the gym's photo gallery (the whole list, in display order).
  */
 export const useUpdateGymGallery = () => {
@@ -230,15 +243,7 @@ export const useUpdateGymGallery = () => {
       return response.data;
     },
     onSuccess: (updated, { id, galleryUrls }) => {
-      // Settings reads the active gym from the gym list, so put the saved gym there right away
-      // (the gallery card compares against it to know there is nothing left to save), then refetch.
-      const saved: Partial<GymResponse> = { ...updated, galleryUrls: updated?.galleryUrls ?? galleryUrls };
-      queryClient.setQueriesData<GymResponse[]>({ queryKey: gymKeys.lists() }, (gyms) =>
-        Array.isArray(gyms) ? gyms.map((gym) => (gym.id === id ? { ...gym, ...saved } : gym)) : gyms
-      );
-      queryClient.setQueryData<GymResponse>(gymKeys.detail(id), (gym) => (gym ? { ...gym, ...saved } : gym));
-      queryClient.invalidateQueries({ queryKey: gymKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: gymKeys.detail(id) });
+      putSavedGym(queryClient, id, { ...updated, galleryUrls: updated?.galleryUrls ?? galleryUrls });
       toast({
         title: "Gallery saved",
         description: "Members see the updated photos in the GymMateHub member app.",
@@ -247,6 +252,35 @@ export const useUpdateGymGallery = () => {
     onError: (error: Error) => {
       toast({
         title: "Error saving gallery",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+};
+
+/**
+ * Replace the gym's facilities (catalog keys; [] clears them).
+ */
+export const useUpdateGymFacilities = () => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, facilities }: { id: string; facilities: string[] }) => {
+      const response = await gymsAPI.updateFacilities(id, { facilities });
+      return response.data;
+    },
+    onSuccess: (updated, { id, facilities }) => {
+      putSavedGym(queryClient, id, { ...updated, facilities: updated?.facilities ?? facilities });
+      toast({
+        title: "Facilities saved",
+        description: "Members see them on this location's page in the GymMateHub member app.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error saving facilities",
         description: error.message,
         variant: "destructive",
       });

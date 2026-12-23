@@ -1,11 +1,12 @@
 import { Link } from "react-router";
-import { Building2, FileCode2, ArrowRight } from "lucide-react";
+import { Building2, FileCode2, ArrowRight, MapPin } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import { useAuth } from "../../auth/auth.store";
 import { canEditBranding, canSeeJoinCode, hasPermission, PERMISSIONS } from "../../auth/permissions";
 import { useActiveGym } from "../../features/gyms/useActiveGym";
 import GymProfileCard from "../../components/settings/GymProfileCard";
 import GymGalleryCard from "../../components/settings/GymGalleryCard";
+import GymFacilitiesCard from "../../components/settings/GymFacilitiesCard";
 import BusinessHoursCard from "../../components/settings/BusinessHoursCard";
 import NotificationPreferencesCard from "../../components/settings/NotificationPreferencesCard";
 import SecurityCard from "../../components/settings/SecurityCard";
@@ -15,9 +16,9 @@ import { cardClass, secondaryButtonClass } from "../../components/settings/style
 
 export default function SettingsPage() {
   const { user } = useAuth();
-  const { gym, isLoading } = useActiveGym();
-  // PUT /gyms/{id}/gallery needs org:manage. A platform admin only has a gym here while acting inside an organisation.
-  const canEditGallery = hasPermission(user, PERMISSIONS.ORG_MANAGE);
+  const { gym, gyms, isLoading } = useActiveGym();
+  // PUT /gyms/{id}/gallery and /facilities need org:manage. A platform admin only has a gym here while acting inside an organisation.
+  const canManageGym = hasPermission(user, PERMISSIONS.ORG_MANAGE);
   const brandingOrgKey = user?.actingOrg?.id ?? user?.organisationId ?? "current";
 
   return (
@@ -27,7 +28,7 @@ export default function SettingsPage() {
       <div className="space-y-6 max-w-4xl">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 dark:text-white/90">Settings</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage your gym profile, hours, branding, and preferences</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage your gym profile, hours, facilities, branding, and preferences</p>
         </div>
 
         {isLoading ? (
@@ -38,9 +39,19 @@ export default function SettingsPage() {
           </div>
         ) : gym ? (
           <>
+            {gyms.length > 1 && (
+              <p className="flex items-center gap-2 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600 dark:bg-white/[0.03] dark:text-gray-300">
+                <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                <span>
+                  The profile, photos, hours and facilities below are for <strong>{gym.name}</strong>. Switch location
+                  at the top of the page.
+                </span>
+              </p>
+            )}
             <GymProfileCard key={`profile-${gym.id}`} gym={gym} />
-            {canEditGallery && <GymGalleryCard key={`gallery-${gym.id}`} gym={gym} />}
+            {canManageGym && <GymGalleryCard key={`gallery-${gym.id}`} gym={gym} />}
             <BusinessHoursCard key={`hours-${gym.id}`} gym={gym} />
+            {canManageGym && <GymFacilitiesCard key={`facilities-${gym.id}`} gym={gym} />}
             <NotificationPreferencesCard key={`notif-${gym.id}`} gymId={gym.id} />
           </>
         ) : (
