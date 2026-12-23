@@ -88,7 +88,8 @@ export const SCREEN_PERMISSIONS: Record<string, string[]> = {
   "/admin-dashboard": [P.PLATFORM_ADMIN],
   "/tenant-management": [P.PLATFORM_ADMIN],
   // Shared
-  "/messages": [P.NOTIFICATIONS_VIEW],
+  // Campaigns are sent with notifications:manage; the API refuses everyone else, so the screen is hidden from them too.
+  "/messages": [P.NOTIFICATIONS_MANAGE],
   "/notifications": [P.NOTIFICATIONS_VIEW],
   "/message-templates": [P.ORG_MANAGE, P.PLATFORM_ADMIN],
   "/profile": [P.ORG_VIEW, P.PLATFORM_ADMIN],
