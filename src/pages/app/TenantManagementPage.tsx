@@ -3,6 +3,8 @@ import { Building2, MoreHorizontal, Filter } from "lucide-react";
 import PageMeta from "../../components/common/PageMeta";
 import { useTenants } from "../../features/admin/admin.hooks";
 import { useAuth } from "../../auth/auth.store";
+import OrganisationDetailsModal from "../../components/admin/OrganisationDetailsModal";
+import ChangePlanModal from "../../components/admin/ChangePlanModal";
 
 type StatusFilter = "all" | "active" | "suspended" | "pending";
 
@@ -32,6 +34,12 @@ export default function TenantManagementPage() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const { data: tenants = [], isLoading } = useTenants();
   const { startActingAs } = useAuth();
+  const [dialog, setDialog] = useState<{ type: "details" | "plan"; id: string } | null>(null);
+
+  const openDialog = (type: "details" | "plan") => {
+    if (activeMenu) setDialog({ type, id: activeMenu });
+    setActiveMenu(null);
+  };
   // Menu is rendered position:fixed so the table's scroll container can't
   // clip it; we anchor it to the trigger button's viewport coordinates.
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
@@ -161,7 +169,7 @@ export default function TenantManagementPage() {
                           <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${statusColor}`}>{tenant.status}</span>
                         </td>
                         <td className="px-6 py-4">
-                          <button onClick={(e) => toggleMenu(e, tenant.id)}
+                          <button onClick={(e) => toggleMenu(e, tenant.id)} aria-label={`Actions for ${tenant.name}`}
                             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-gray-400 transition-colors">
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
@@ -195,11 +203,22 @@ export default function TenantManagementPage() {
             >
               Act as organisation
             </button>
-            <button onClick={() => setActiveMenu(null)} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">View Details</button>
-            <button onClick={() => setActiveMenu(null)} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">Change Plan</button>
+            <button onClick={() => openDialog("details")} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">View Details</button>
+            <button onClick={() => openDialog("plan")} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">Change Plan</button>
             <button onClick={() => setActiveMenu(null)} className="w-full text-left px-4 py-2 text-sm text-error-600 hover:bg-error-50 dark:hover:bg-error-500/10">Suspend</button>
           </div>
         </>
+      )}
+
+      {dialog?.type === "details" && (
+        <OrganisationDetailsModal
+          organisationId={dialog.id}
+          onClose={() => setDialog(null)}
+          onChangePlan={() => setDialog({ type: "plan", id: dialog.id })}
+        />
+      )}
+      {dialog?.type === "plan" && (
+        <ChangePlanModal organisationId={dialog.id} onClose={() => setDialog(null)} />
       )}
     </>
   );

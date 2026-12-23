@@ -23,6 +23,8 @@ export const AUTH = {
 export const ADMIN = {
   OVERVIEW: "/admin/overview",
   ORGANISATIONS: "/admin/organisations",
+  ORGANISATION: (id: string) => `/admin/organisations/${id}`,
+  ORGANISATION_PLAN: (id: string) => `/admin/organisations/${id}/plan`,
 } as const;
 
 export const ORGANISATIONS = {
