@@ -46,6 +46,8 @@ export interface SubscriptionTierResponse {
   price: number;
   billingCycle: string;
   maxMembers: number | null;
+  maxLocations?: number | null;
+  maxStaff?: number | null;
   featured: boolean;
   features: string[] | null;
   [key: string]: unknown;
