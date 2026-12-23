@@ -59,13 +59,14 @@ export interface ClassScheduleResponse {
   adminNotes: string | null;
 }
 
+// Mirrors backend CategoryResponse (scheduling/internal/application/dto/CategoryResponse.java)
 export interface ClassCategoryResponse {
   id: string;
   gymId: string;
   name: string;
-  description: string;
-  colorCode: string;
-  active: boolean;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
 }
 
 export interface ClassCreateRequest {
@@ -94,10 +95,12 @@ export interface ClassScheduleCreateRequest {
   priceOverride?: number;
 }
 
+// Mirrors backend CreateCategoryRequest; without gymId the category goes to the signed-in user's gym.
 export interface ClassCategoryCreateRequest {
+  gymId?: string;
   name: string;
   description?: string;
-  colorCode?: string;
+  color?: string;
 }
 
 /**
