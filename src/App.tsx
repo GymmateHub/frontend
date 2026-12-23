@@ -36,6 +36,7 @@ const BillingPage = lazy(() => import("./pages/app/BillingPage"));
 const PointOfSalePage = lazy(() => import("./pages/app/PointOfSalePage"));
 const LeadsPage = lazy(() => import("./pages/app/LeadsPage"));
 const ChallengesPage = lazy(() => import("./pages/app/ChallengesPage"));
+const ReviewsPage = lazy(() => import("./pages/app/ReviewsPage"));
 const MessagesPage = lazy(() => import("./pages/app/MessagesPage"));
 const NotificationsPage = lazy(() => import("./pages/app/NotificationsPage"));
 const MessageTemplatesPage = lazy(() => import("./pages/app/MessageTemplatesPage"));
@@ -108,6 +109,7 @@ export default function App() {
               <Route path="/pos" element={<PointOfSalePage />} />
               <Route path="/leads" element={<LeadsPage />} />
               <Route path="/challenges" element={<ChallengesPage />} />
+              <Route path="/reviews" element={<ReviewsPage />} />
               <Route path="/messages" element={<MessagesPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/message-templates" element={<MessageTemplatesPage />} />

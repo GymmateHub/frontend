@@ -79,6 +79,7 @@ export const SCREEN_PERMISSIONS: Record<string, string[]> = {
   "/calendar": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE, P.CLASSES_TEACH],
   // classes:manage covers a backend that doesn't send challenges:manage yet.
   "/challenges": [P.CHALLENGES_MANAGE, P.CLASSES_MANAGE],
+  "/reviews": [P.MEMBERS_VIEW],
   "/equipment": [P.INVENTORY_MANAGE],
   "/inventory": [P.INVENTORY_MANAGE],
   "/pos": [P.POS_OPERATE],

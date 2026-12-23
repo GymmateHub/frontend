@@ -70,6 +70,7 @@ const navItems: NavItem[] = [
       { name: "Classes", path: "/classes" },
       { name: "Calendar", path: "/calendar" },
       { name: "Challenges", path: "/challenges" },
+      { name: "Reviews", path: "/reviews" },
     ],
   },
   {
