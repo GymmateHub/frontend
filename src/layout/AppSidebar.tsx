@@ -12,6 +12,7 @@ import {
 import {
   Users,
   UserCog,
+  CalendarCheck,
   Dumbbell,
   CreditCard,
   ShoppingCart,
@@ -46,6 +47,11 @@ const navItems: NavItem[] = [
     icon: <GridIcon />,
     name: "Dashboard",
     path: "/dashboard",
+  },
+  {
+    icon: <CalendarCheck className="h-5 w-5" />,
+    name: "My Classes",
+    path: "/my-classes",
   },
   {
     icon: <Users className="h-5 w-5" />,

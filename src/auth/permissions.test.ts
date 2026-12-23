@@ -11,7 +11,7 @@ const staff: AccessSubject = {
     "classes:view", "bookings:manage", "notifications:view"],
 };
 const trainer: AccessSubject = {
-  permissions: ["org:view", "members:view", "classes:view", "classes:manage", "bookings:manage", "health:manage", "notifications:view"],
+  permissions: ["org:view", "members:view", "classes:view", "classes:teach", "challenges:manage", "health:manage", "notifications:view"],
 };
 const member: AccessSubject = { permissions: ["self:service", "plans:view", "classes:view"] };
 const superAdmin: AccessSubject = { permissions: [...owner.permissions!, "platform:admin"] };
@@ -24,6 +24,9 @@ describe("canAccess", () => {
     expect(canAccess(staff, "/billing")).toBe(false);
     expect(canAccess(staff, "/plans")).toBe(false);
     expect(canAccess(trainer, "/challenges")).toBe(true);
+    expect(canAccess(trainer, "/my-classes")).toBe(true);
+    expect(canAccess(trainer, "/calendar")).toBe(true);
+    expect(canAccess(owner, "/my-classes")).toBe(false);
     expect(canAccess(trainer, "/leads")).toBe(false);
     expect(canAccess(member, "/members")).toBe(false);
     expect(canAccess(member, "/member-app")).toBe(true);

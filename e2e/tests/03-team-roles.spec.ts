@@ -17,6 +17,7 @@ const SCREENS: Record<string, Role[]> = {
   '/dashboard': ['MANAGER', 'STAFF', 'TRAINER'],
   '/members': ['MANAGER', 'STAFF', 'TRAINER'],
   '/plans': ['MANAGER'],
+  '/my-classes': ['TRAINER'],
   '/classes': ['MANAGER', 'STAFF', 'TRAINER'],
   '/calendar': ['MANAGER', 'STAFF', 'TRAINER'],
   '/challenges': ['MANAGER', 'TRAINER'],
@@ -38,7 +39,7 @@ const SCREENS: Record<string, Role[]> = {
 async function loginAs(page: Page, role: Role) {
   const u = state.get(role.toLowerCase());
   await uiLogin(page, u.email, u.password);
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(role === 'TRAINER' ? /\/my-classes/ : /\/dashboard/);
 }
 
 test.describe.serial('Team onboarding', () => {
@@ -77,7 +78,7 @@ test.describe.serial('Team onboarding', () => {
       await invitee.getByPlaceholder('At least 12 characters').fill(PASSWORD);
       await invitee.getByPlaceholder('Repeat your password').fill(PASSWORD);
       await invitee.getByRole('button', { name: 'Join Team' }).click();
-      await expect(invitee).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+      await expect(invitee).toHaveURL(role === 'TRAINER' ? /\/my-classes/ : /\/dashboard/, { timeout: 15_000 });
 
       expect(sql(`select role || ',' || organisation_id from users where email = '${email}'`)).toBe(`${role},${o.orgId}`);
       state.set(role.toLowerCase(), { email, password: PASSWORD });

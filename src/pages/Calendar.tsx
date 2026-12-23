@@ -9,6 +9,7 @@ import { Modal } from "../components/ui/modal";
 import { useModal } from "../hooks/useModal";
 import PageMeta from "../components/common/PageMeta";
 import SessionBookings from "../components/bookings/SessionBookings";
+import TrainerSessionActions from "../components/classes/TrainerSessionActions";
 import { useAuth } from "../auth/auth.store";
 import { hasPermission, PERMISSIONS } from "../auth/permissions";
 import { useMyGyms } from "../features/gyms/gyms.hooks";
@@ -19,6 +20,9 @@ import {
   useCreateClassSchedule,
   useUpdateClassSchedule,
   useDeleteClassSchedule,
+  useMySchedules,
+  useTeamTrainers,
+  trainerName,
 } from "../features/classes/classes.hooks";
 import type { ClassScheduleResponse } from "../features/classes/classes.api";
 
@@ -38,7 +42,9 @@ const Calendar: React.FC = () => {
   const { user } = useAuth();
   // Staff see the schedule; scheduling sessions needs classes:manage.
   const canSchedule = hasPermission(user, PERMISSIONS.CLASSES_MANAGE);
-  const canSeeBookings = hasPermission(user, PERMISSIONS.BOOKINGS_MANAGE);
+  // Trainers see every session's bookings, and change only their own sessions'.
+  const isTrainer = hasPermission(user, PERMISSIONS.CLASSES_TEACH);
+  const canRunBookings = hasPermission(user, PERMISSIONS.BOOKINGS_MANAGE);
   const { data: gyms = [] } = useMyGyms();
   const activeGymId = user?.gymId || gyms[0]?.id || "";
   const [selectedGymId, setSelectedGymId] = useState<string>(activeGymId);
@@ -50,21 +56,27 @@ const Calendar: React.FC = () => {
 
   const { data: schedules = [] } = useClassSchedules(effectiveGymId);
   const { data: classes = [] } = useClasses(effectiveGymId);
+  const { data: trainers = [] } = useTeamTrainers();
+  const { data: mySessions = [] } = useMySchedules();
   const createSchedule = useCreateClassSchedule();
   const updateSchedule = useUpdateClassSchedule();
   const deleteSchedule = useDeleteClassSchedule();
 
   const [editing, setEditing] = useState<ClassScheduleResponse | null>(null);
   const [classId, setClassId] = useState("");
+  /** The trainer picked in the form; null until someone picks, so a session just taken isn't given up. */
+  const [pickedTrainerId, setPickedTrainerId] = useState<string | null>(null);
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const classNames = new Map(classes.map((c: { id: string; name: string }) => [c.id, c.name]));
 
+  const trainerNames = new Map(trainers.map((t) => [t.id, trainerName(t)]));
+
   const events: EventInput[] = schedules.map((s) => ({
     id: s.id,
-    title: classNames.get(s.classId) ?? "Class",
+    title: [classNames.get(s.classId) ?? "Class", trainerNames.get(s.trainerId ?? "")].filter(Boolean).join(" · "),
     start: s.startTime,
     end: s.endTime,
     extendedProps: { calendar: statusColor[s.status?.toUpperCase()] ?? "primary" },
@@ -75,11 +87,15 @@ const Calendar: React.FC = () => {
   const sessionClass = classes.find((c) => c.id === session?.classId);
   const capacity = session?.capacityOverride ?? sessionClass?.capacity ?? null;
   const bookedCount = session?.bookedCount ?? 0;
+  const trainerId = pickedTrainerId ?? session?.trainerId ?? "";
+  const isMine = !!session && mySessions.some((s) => s.id === session.id);
+  const isUpcoming = !!session && session.status === "SCHEDULED" && new Date(session.startTime) > new Date();
 
   const resetForm = () => {
     setConfirmDelete(false);
     setEditing(null);
     setClassId("");
+    setPickedTrainerId(null);
     setStartTime("");
     setEndTime("");
   };
@@ -98,6 +114,7 @@ const Calendar: React.FC = () => {
     setConfirmDelete(false);
     setEditing(schedule);
     setClassId(schedule.classId);
+    setPickedTrainerId(null);
     setStartTime(toLocalInput(schedule.startTime));
     setEndTime(toLocalInput(schedule.endTime));
     openModal();
@@ -105,7 +122,7 @@ const Calendar: React.FC = () => {
 
   const handleSave = () => {
     if (!classId || !startTime || !endTime || !effectiveGymId) return;
-    const payload = { gymId: effectiveGymId, classId, startTime, endTime };
+    const payload = { gymId: effectiveGymId, classId, startTime, endTime, trainerId: trainerId || undefined };
     const onSuccess = () => {
       closeModal();
       resetForm();
@@ -114,7 +131,6 @@ const Calendar: React.FC = () => {
       // The update replaces the whole session, so send back what this form doesn't show.
       const data = {
         ...payload,
-        trainerId: editing.trainerId ?? undefined,
         areaId: editing.areaId ?? undefined,
         capacityOverride: editing.capacityOverride ?? undefined,
         priceOverride: editing.priceOverride ?? undefined,
@@ -238,6 +254,28 @@ const Calendar: React.FC = () => {
                 </div>
 
                 <div className="mt-6">
+                  <label htmlFor="session-trainer" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                    Trainer
+                  </label>
+                  <select
+                    id="session-trainer"
+                    value={trainerId}
+                    onChange={(e) => setPickedTrainerId(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">No trainer yet</option>
+                    {trainers.map((t) => (
+                      <option key={t.id} value={t.id}>{trainerName(t)}</option>
+                    ))}
+                    {/* Someone who has left still shows on the sessions they were given. */}
+                    {trainerId && !trainerNames.has(trainerId) && <option value={trainerId}>Former trainer</option>}
+                  </select>
+                  {canSchedule && !trainerId && (
+                    <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Any trainer can take a class without one.</p>
+                  )}
+                </div>
+
+                <div className="mt-6">
                   <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                     Starts
                   </label>
@@ -261,8 +299,24 @@ const Calendar: React.FC = () => {
                   />
                 </div>
               </fieldset>
-              {session && canSeeBookings && (
-                <SessionBookings key={session.id} gymId={effectiveGymId} scheduleId={session.id} capacity={capacity} />
+              {session && isTrainer && isUpcoming && (isMine || !session.trainerId) && (
+                <div className="mt-6">
+                  <TrainerSessionActions
+                    key={`${session.id}-${isMine}`}
+                    sessionId={session.id}
+                    label={classNames.get(session.classId) ?? "class"}
+                    isMine={isMine}
+                  />
+                </div>
+              )}
+              {session && (canRunBookings || isTrainer) && (
+                <SessionBookings
+                  key={session.id}
+                  gymId={effectiveGymId}
+                  scheduleId={session.id}
+                  capacity={capacity}
+                  readOnly={!canRunBookings && !isMine}
+                />
               )}
               {confirmDelete && (
                 <p role="alert" className="mt-6 text-sm text-error-600 dark:text-error-400">

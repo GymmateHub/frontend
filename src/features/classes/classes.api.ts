@@ -4,7 +4,7 @@
  */
 
 import apiClient from "@/api/axios";
-import { CLASSES, CLASS_SCHEDULES, CLASS_CATEGORIES } from "@/api/endpoints";
+import { CLASSES, CLASS_SCHEDULES, CLASS_CATEGORIES, TRAINERS } from "@/api/endpoints";
 import type { ApiResponse } from "@/api/axios";
 
 // Class Types
@@ -44,6 +44,8 @@ export interface ClassResponse {
 // Mirrors backend ScheduleResponse (classes/api/dto/ScheduleResponse.java)
 export interface ClassScheduleResponse {
   id: string;
+  /** Undefined on backends that don't send it yet. */
+  gymId?: string;
   classId: string;
   trainerId: string | null;
   areaId: string | null;
@@ -57,6 +59,13 @@ export interface ClassScheduleResponse {
   cancellationReason: string | null;
   instructorNotes: string | null;
   adminNotes: string | null;
+}
+
+// Mirrors backend TeamTrainerResponse: the trainers a session can be given to.
+export interface TeamTrainer {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
 }
 
 // Mirrors backend CategoryResponse (scheduling/internal/application/dto/CategoryResponse.java)
@@ -167,6 +176,27 @@ export const classesAPI = {
 
   deleteSchedule: async (id: string): Promise<ApiResponse<void>> => {
     const response = await apiClient.delete(CLASS_SCHEDULES.BY_ID(id));
+    return response.data;
+  },
+
+  /** The sessions the signed-in trainer teaches, at any gym, from a week ago on. */
+  getMySchedules: async (): Promise<ApiResponse<ClassScheduleResponse[]>> => {
+    const response = await apiClient.get(CLASS_SCHEDULES.MINE);
+    return response.data;
+  },
+
+  claimSchedule: async (id: string): Promise<ApiResponse<ClassScheduleResponse>> => {
+    const response = await apiClient.post(CLASS_SCHEDULES.CLAIM(id));
+    return response.data;
+  },
+
+  handBackSchedule: async (id: string): Promise<ApiResponse<ClassScheduleResponse>> => {
+    const response = await apiClient.delete(CLASS_SCHEDULES.CLAIM(id));
+    return response.data;
+  },
+
+  getTeamTrainers: async (): Promise<ApiResponse<TeamTrainer[]>> => {
+    const response = await apiClient.get(TRAINERS.TEAM);
     return response.data;
   },
 

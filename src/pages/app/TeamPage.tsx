@@ -23,7 +23,7 @@ const inputClass =
 const ROLE_DESCRIPTIONS: Record<InvitableRole, string> = {
   MANAGER: "Runs the gyms: members, plans, classes, sales, inventory, settings and analytics. No billing or team management.",
   STAFF: "Front desk: members, leads, point of sale, inventory, door access and bookings.",
-  TRAINER: "Classes and schedules, bookings, and members' health and workouts.",
+  TRAINER: "Their own class sessions and who booked them, free sessions to take, challenges, and members' health and workouts.",
 };
 
 const roleLabel = (role: string) =>

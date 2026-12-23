@@ -27,6 +27,7 @@ const AdminDashboardPage = lazy(() => import("./pages/app/AdminDashboardPage"));
 const MembersPage = lazy(() => import("./pages/app/MembersPage"));
 const MembershipPlansPage = lazy(() => import("./pages/app/MembershipPlansPage"));
 const ClassesPage = lazy(() => import("./pages/app/ClassesPage"));
+const MyClassesPage = lazy(() => import("./pages/app/MyClassesPage"));
 const EquipmentPage = lazy(() => import("./pages/app/EquipmentPage"));
 const InventoryPage = lazy(() => import("./pages/app/InventoryPage"));
 const AnalyticsPage = lazy(() => import("./pages/app/AnalyticsPage"));
@@ -96,6 +97,7 @@ export default function App() {
               <Route path="/admin-dashboard" element={<AdminDashboardPage />} />
               <Route path="/members" element={<MembersPage />} />
               <Route path="/plans" element={<MembershipPlansPage />} />
+              <Route path="/my-classes" element={<MyClassesPage />} />
               <Route path="/classes" element={<ClassesPage />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/equipment" element={<EquipmentPage />} />
