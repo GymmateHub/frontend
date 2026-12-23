@@ -9,7 +9,7 @@ import { cardClass, primaryButtonClass, secondaryButtonClass } from "./styles";
 const PUBLIC_DETAILS = [
   "Your gym's name, logo, photos and description",
   "Every active location, with its address, opening hours and facilities",
-  "Your classes, and your membership plans with their prices",
+  "Your membership plans, with their prices",
   "Your trainers' names, photos, bios and certifications",
   "The support email and phone you set under Branding",
 ];
