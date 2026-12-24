@@ -53,6 +53,8 @@ const Unauthorized = lazy(() => import("./pages/OtherPage/Unauthorized"));
 const SessionExpired = lazy(() => import("./pages/OtherPage/SessionExpired"));
 const MemberAppNotice = lazy(() => import("./pages/OtherPage/MemberAppNotice"));
 const JoinGym = lazy(() => import("./pages/OtherPage/JoinGym"));
+const CheckInLink = lazy(() => import("./pages/OtherPage/CheckInLink"));
+const ClassCheckInPage = lazy(() => import("./pages/app/ClassCheckInPage"));
 
 function RouteFallback() {
   return (
@@ -87,6 +89,8 @@ export default function App() {
             <Route path="/verify-email" element={<VerifyEmail />} />
             {/* A gym's member app join code, opened from the QR code in Settings; works whether or not someone is signed in */}
             <Route path="/join/:code" element={<JoinGym />} />
+            {/* A class's check-in code scanned with a phone's camera instead of the app */}
+            <Route path="/check-in/:scheduleId" element={<CheckInLink />} />
 
             {/* Legacy routes for backward compat */}
             <Route path="/signin" element={<PublicRoute><SignIn /></PublicRoute>} />
@@ -121,6 +125,9 @@ export default function App() {
               <Route path="/team" element={<TeamPage />} />
               <Route path="/tenant-management" element={<TenantManagementPage />} />
             </Route>
+
+            {/* A class's check-in code, full screen (no sidebar) */}
+            <Route path="/class-check-in/:scheduleId" element={<ProtectedRoute><ClassCheckInPage /></ProtectedRoute>} />
 
             {/* Members are mobile-first — web shows a notice (no sidebar) */}
             <Route

@@ -182,6 +182,14 @@ export const useClassSchedules = (gymId: string) => {
   });
 };
 
+/** One session, at any of the organisation's gyms. */
+export const useClassSchedule = (id: string) =>
+  useQuery({
+    queryKey: classKeys.schedule(id),
+    queryFn: async () => (await classesAPI.getScheduleById(id)).data,
+    enabled: !!id,
+  });
+
 /** The sessions the signed-in trainer teaches; nothing for everyone else. */
 export const useMySchedules = () => {
   const { user } = useAuth();

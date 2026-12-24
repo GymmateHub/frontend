@@ -28,6 +28,7 @@ describe("canAccess", () => {
     expect(canAccess(staff, "/reviews")).toBe(true);
     expect(canAccess(member, "/reviews")).toBe(false);
     expect(canAccess(trainer, "/my-classes")).toBe(true);
+    expect(canAccess(trainer, "/class-check-in/s-1")).toBe(true);
     expect(canAccess(trainer, "/calendar")).toBe(true);
     expect(canAccess(owner, "/my-classes")).toBe(false);
     expect(canAccess(trainer, "/leads")).toBe(false);

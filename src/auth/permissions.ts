@@ -77,6 +77,8 @@ export const SCREEN_PERMISSIONS: Record<string, string[]> = {
   "/my-classes": [P.CLASSES_TEACH],
   "/classes": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE, P.CLASSES_TEACH],
   "/calendar": [P.CLASSES_MANAGE, P.BOOKINGS_MANAGE, P.CLASSES_TEACH],
+  // A session's check-in code, full screen. The API also checks that a trainer teaches it.
+  "/class-check-in": [P.BOOKINGS_MANAGE, P.CLASSES_TEACH],
   // classes:manage covers a backend that doesn't send challenges:manage yet.
   "/challenges": [P.CHALLENGES_MANAGE, P.CLASSES_MANAGE],
   "/reviews": [P.MEMBERS_VIEW],

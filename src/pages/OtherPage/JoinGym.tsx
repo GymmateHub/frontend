@@ -4,11 +4,9 @@ import PageMeta from "../../components/common/PageMeta";
 import CopyButton from "../../components/common/CopyButton";
 import { BrandLockup } from "../../components/brand/BrandLogo";
 import { isJoinCode } from "../../features/organisation/joinCode";
-import { MEMBER_APP_NAME, memberAppLinks } from "../../config/memberApp";
+import MemberAppLinks from "../../components/common/MemberAppLinks";
+import { MEMBER_APP_NAME } from "../../config/memberApp";
 import NotFound from "./NotFound";
-
-const storeButton =
-  "inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 /**
  * /join/<code>: the page a gym's join QR code opens (Settings → Member app join code).
@@ -40,7 +38,7 @@ export default function JoinGym() {
 
           <ol className="mt-6 space-y-6">
             <Step number={1} title="Get the app">
-              <AppLinks />
+              <MemberAppLinks />
             </Step>
             <Step
               number={2}
@@ -86,39 +84,5 @@ function Step({ number, title, children }: { number: number; title: ReactNode; c
         {children}
       </div>
     </li>
-  );
-}
-
-function AppLinks() {
-  const { downloadUrl, iosUrl, androidUrl } = memberAppLinks();
-
-  if (downloadUrl) {
-    return (
-      <a href={downloadUrl} className={`${storeButton} mt-2`}>
-        Get the {MEMBER_APP_NAME} app
-      </a>
-    );
-  }
-  if (iosUrl || androidUrl) {
-    return (
-      <div className="mt-2 flex flex-wrap gap-2">
-        {iosUrl && (
-          <a href={iosUrl} className={storeButton}>
-            App Store
-          </a>
-        )}
-        {androidUrl && (
-          <a href={androidUrl} className={storeButton}>
-            Google Play
-          </a>
-        )}
-      </div>
-    );
-  }
-  return (
-    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-      Find <strong className="font-medium text-gray-700 dark:text-gray-300">{MEMBER_APP_NAME}</strong> in the App Store or
-      Google Play.
-    </p>
   );
 }

@@ -57,6 +57,8 @@ export interface ClassScheduleResponse {
   priceOverride: number | null;
   status: string;
   cancellationReason: string | null;
+  /** When members can start checking in with a code. Undefined on backends without check-in codes. */
+  checkInOpensAt?: string | null;
   instructorNotes: string | null;
   adminNotes: string | null;
 }
