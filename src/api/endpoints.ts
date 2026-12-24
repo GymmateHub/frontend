@@ -120,6 +120,7 @@ export const CLASS_SCHEDULES = {
   BY_GYM: (gymId: string) => `/class-schedules/gym/${gymId}`,
   MINE: "/class-schedules/mine",
   CLAIM: (id: string) => `/class-schedules/${id}/claim`,
+  CHECK_IN_CODES: (id: string) => `/class-schedules/${id}/check-in-codes`,
 } as const;
 
 export const CLASS_CATEGORIES = {
@@ -133,6 +134,7 @@ export const BOOKINGS = {
   BY_ID: (id: string) => `/bookings/${id}`,
   CHECK_IN: (id: string) => `/bookings/${id}/check-in`,
   CHECK_OUT: (id: string) => `/bookings/${id}/check-out`,
+  NO_SHOW: (id: string) => `/bookings/${id}/no-show`,
   CANCEL: (id: string) => `/bookings/${id}/cancel`,
   BY_SCHEDULE: (scheduleId: string) => `/bookings/schedule/${scheduleId}`,
   BY_MEMBER: (memberId: string) => `/bookings/member/${memberId}`,

@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { addMinutes, format } from "date-fns";
 import SessionBookings from "./SessionBookings";
+import type { SessionTimes } from "../../features/bookings/checkIn";
 import { renderWithProviders } from "../../test/utils";
 
-const h = vi.hoisted(() => ({ bookings: vi.fn(), create: vi.fn(), cancel: vi.fn(), checkIn: vi.fn(), checkOut: vi.fn() }));
+const h = vi.hoisted(() => ({ bookings: vi.fn(), create: vi.fn(), cancel: vi.fn(), checkIn: vi.fn(), checkOut: vi.fn(), noShow: vi.fn() }));
 vi.mock("@/features/members/members.hooks", () => ({
   useMembers: () => ({
     data: [
@@ -13,20 +15,27 @@ vi.mock("@/features/members/members.hooks", () => ({
     ],
   }),
 }));
-vi.mock("@/features/bookings", () => ({
+vi.mock("@/features/bookings", async () => ({
+  ...(await vi.importActual("../../features/bookings/checkIn")),
   useSessionBookings: h.bookings,
   useCreateBooking: () => ({ mutate: h.create, isPending: false }),
   useCancelBooking: () => ({ mutate: h.cancel, isPending: false }),
   useCheckInBooking: () => ({ mutate: h.checkIn, isPending: false }),
   useCheckOutBooking: () => ({ mutate: h.checkOut, isPending: false }),
+  useMarkNoShow: () => ({ mutate: h.noShow, isPending: false }),
 }));
 
 const booking = (over = {}) => ({
   id: "b-1", memberId: "m-1", classScheduleId: "s-1", status: "CONFIRMED", checkedInAt: null, checkedOutAt: null, ...over,
 });
-const show = (rows: unknown[], capacity: number | null = 2) => {
+/** A 45 minute class starting this many minutes from now. */
+const startingIn = (minutes: number) => {
+  const at = (m: number) => format(addMinutes(new Date(), m), "yyyy-MM-dd'T'HH:mm:ss");
+  return { startTime: at(minutes), endTime: at(minutes + 45), checkInOpensAt: at(minutes - 30) };
+};
+const show = (rows: unknown[], capacity: number | null = 2, session?: SessionTimes) => {
   h.bookings.mockReturnValue({ data: rows, isLoading: false, isError: false });
-  renderWithProviders(<SessionBookings gymId="gym-1" scheduleId="s-1" capacity={capacity} />);
+  renderWithProviders(<SessionBookings gymId="gym-1" scheduleId="s-1" capacity={capacity} session={session} />);
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -83,5 +92,38 @@ describe("SessionBookings", () => {
     show([booking()], 1);
     expect(screen.getByText("1 of 1 booked · Full")).toBeInTheDocument();
     expect(screen.queryByLabelText("Book a member")).not.toBeInTheDocument();
+  });
+
+  it("offers the check-in code from when it opens until the class ends", () => {
+    const code = () => screen.queryByRole("link", { name: "Show check-in code" });
+    for (const [minutes, shown] of [[60, false], [20, true], [-20, true], [-50, false]] as const) {
+      h.bookings.mockReturnValue({ data: [], isLoading: false, isError: false });
+      const { unmount } = renderWithProviders(
+        <SessionBookings gymId="gym-1" scheduleId="s-1" capacity={2} session={startingIn(minutes)} />,
+      );
+      if (shown) expect(code()).toHaveAttribute("href", "/class-check-in/s-1");
+      else expect(code()).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("marks who didn't come once the class has started, and undoes it by checking in", async () => {
+    show([booking(), booking({ id: "b-2", memberId: "m-2", status: "NO_SHOW" })], 5, startingIn(-10));
+    await userEvent.click(screen.getByRole("button", { name: "Ada Obi didn't come" }));
+    expect(h.noShow).toHaveBeenCalledWith("b-1");
+    await userEvent.click(screen.getByRole("button", { name: "Check in Bola Ade" }));
+    expect(h.checkIn).toHaveBeenCalledWith("b-2");
+  });
+
+  it("corrects someone settled as attended", async () => {
+    show([booking({ status: "COMPLETED", checkedInAt: "2026-12-23T18:00:00" })], 5, startingIn(-120));
+    await userEvent.click(screen.getByRole("button", { name: "Ada Obi didn't come" }));
+    expect(h.noShow).toHaveBeenCalledWith("b-1");
+  });
+
+  it("can't say someone didn't come before it starts", () => {
+    show([booking()], 5, startingIn(10));
+    expect(screen.queryByRole("button", { name: /didn't come/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel Ada Obi's booking" })).toBeInTheDocument();
   });
 });

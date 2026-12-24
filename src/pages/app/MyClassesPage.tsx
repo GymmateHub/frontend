@@ -149,7 +149,7 @@ export default function MyClassesPage() {
           <div className="custom-scrollbar max-h-[80vh] overflow-y-auto">
             <h3 className="pr-12 text-xl font-semibold text-gray-800 dark:text-white/90">{className(opened)}</h3>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{dayOf(opened)}, {timeOf(opened)}</p>
-            <SessionBookings key={opened.id} gymId={opened.gymId ?? gymId} scheduleId={opened.id} capacity={capacity(opened)} />
+            <SessionBookings key={opened.id} gymId={opened.gymId ?? gymId} scheduleId={opened.id} session={opened} capacity={capacity(opened)} />
           </div>
         )}
       </Modal>

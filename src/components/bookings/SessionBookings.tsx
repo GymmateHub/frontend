@@ -1,13 +1,19 @@
 import { useState } from "react";
+import { Link } from "react-router";
+import { QrCode } from "lucide-react";
 import { useMembers } from "@/features/members/members.hooks";
 import type { MemberResponse } from "@/features/members/members.api";
 import {
+  attendancePhase,
+  holdsPlace,
   useCancelBooking,
   useCheckInBooking,
   useCheckOutBooking,
   useCreateBooking,
+  useMarkNoShow,
   useSessionBookings,
   type BookingResponse,
+  type SessionTimes,
 } from "@/features/bookings";
 
 const MAX_MATCHES = 5;
@@ -28,26 +34,31 @@ interface Props {
   scheduleId: string;
   /** Null when the class has no limit. */
   capacity: number | null;
+  /** When it is, for the check-in code and marking who didn't come. */
+  session?: SessionTimes;
   /** Show who is booked without changing anything: a trainer looking at someone else's session. */
   readOnly?: boolean;
 }
 
 /** Who is booked on a session, with check-in, cancelling and booking a member at the desk. */
-export default function SessionBookings({ gymId, scheduleId, capacity, readOnly = false }: Props) {
+export default function SessionBookings({ gymId, scheduleId, capacity, session, readOnly = false }: Props) {
   const { data = [], isLoading, isError } = useSessionBookings(scheduleId);
   const { data: members = [] } = useMembers();
   const createBooking = useCreateBooking();
   const cancelBooking = useCancelBooking();
   const checkIn = useCheckInBooking();
   const checkOut = useCheckOutBooking();
+  const markNoShow = useMarkNoShow();
   const [search, setSearch] = useState("");
   const [cancelling, setCancelling] = useState<string | null>(null);
 
-  const bookings = data.filter((b) => b.status !== "CANCELLED" && b.status !== "WAITLISTED");
+  const bookings = data.filter(holdsPlace);
   const memberById = new Map(members.map((m) => [m.id, m]));
   const booked = new Set(bookings.map((b) => b.memberId));
   const isFull = capacity !== null && bookings.length >= capacity;
-  const busy = createBooking.isPending || cancelBooking.isPending || checkIn.isPending || checkOut.isPending;
+  const busy = createBooking.isPending || cancelBooking.isPending || checkIn.isPending || checkOut.isPending || markNoShow.isPending;
+  const phase = attendancePhase(session);
+  const hasStarted = phase === "started" || phase === "over";
 
   const query = search.trim().toLowerCase();
   const matches = query
@@ -55,6 +66,36 @@ export default function SessionBookings({ gymId, scheduleId, capacity, readOnly 
         .filter((m) => !booked.has(m.id) && `${fullName(m)} ${m.email}`.toLowerCase().includes(query))
         .slice(0, MAX_MATCHES)
     : [];
+
+  const action = (text: string, label: string, onClick: () => void, className = buttonClass) => (
+    <button key={text} type="button" disabled={busy} aria-label={label} className={className} onClick={onClick}>
+      {text}
+    </button>
+  );
+
+  const actionsFor = (b: BookingResponse, name: string) => {
+    const checkInButton = action("Check in", `Check in ${name}`, () => checkIn.mutate(b.id));
+    // Also undoes a check-in made by mistake.
+    const noShowButton = hasStarted && action("Didn't come", `${name} didn't come`, () => markNoShow.mutate(b.id));
+    if (b.status === "NO_SHOW") return phase && checkInButton;
+    if (b.status === "COMPLETED") return noShowButton;
+    if (b.status !== "CONFIRMED") return null;
+    if (b.checkedInAt) {
+      return [action("Check out", `Check out ${name}`, () => checkOut.mutate(b.id)), noShowButton];
+    }
+    if (cancelling === b.id) {
+      return [
+        action(
+          "Yes, cancel it",
+          "Yes, cancel it",
+          () => cancelBooking.mutate(b.id, { onSettled: () => setCancelling(null) }),
+          `${buttonClass} text-error-600 dark:text-error-400`,
+        ),
+        action("Keep", "Keep", () => setCancelling(null)),
+      ];
+    }
+    return [checkInButton, noShowButton || action("Cancel", `Cancel ${name}'s booking`, () => setCancelling(b.id))];
+  };
 
   return (
     <section aria-label="Bookings" className="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
@@ -65,6 +106,16 @@ export default function SessionBookings({ gymId, scheduleId, capacity, readOnly 
           {isFull && " · Full"}
         </span>
       </div>
+
+      {!readOnly && (phase === "open" || phase === "started") && (
+        <Link
+          to={`/class-check-in/${scheduleId}`}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+        >
+          <QrCode className="h-4 w-4" aria-hidden />
+          Show check-in code
+        </Link>
+      )}
 
       {isLoading ? (
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Loading bookings…</p>
@@ -85,60 +136,7 @@ export default function SessionBookings({ gymId, scheduleId, capacity, readOnly 
                   <p className="truncate text-sm font-medium text-gray-800 dark:text-white/90">{name}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">{statusLabel(b)}</p>
                 </div>
-                {!readOnly && b.status === "CONFIRMED" && (
-                  <div className="flex items-center gap-2">
-                    {cancelling === b.id ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className={`${buttonClass} text-error-600 dark:text-error-400`}
-                          onClick={() => cancelBooking.mutate(b.id, { onSettled: () => setCancelling(null) })}
-                        >
-                          Yes, cancel it
-                        </button>
-                        <button type="button" className={buttonClass} onClick={() => setCancelling(null)}>
-                          Keep
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {b.checkedInAt ? (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            aria-label={`Check out ${name}`}
-                            className={buttonClass}
-                            onClick={() => checkOut.mutate(b.id)}
-                          >
-                            Check out
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              aria-label={`Check in ${name}`}
-                              className={buttonClass}
-                              onClick={() => checkIn.mutate(b.id)}
-                            >
-                              Check in
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              aria-label={`Cancel ${name}'s booking`}
-                              className={buttonClass}
-                              onClick={() => setCancelling(b.id)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
+                {!readOnly && <div className="flex items-center gap-2">{actionsFor(b, name)}</div>}
               </li>
             );
           })}

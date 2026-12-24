@@ -314,6 +314,7 @@ const Calendar: React.FC = () => {
                   key={session.id}
                   gymId={effectiveGymId}
                   scheduleId={session.id}
+                  session={session}
                   capacity={capacity}
                   readOnly={!canRunBookings && !isMine}
                 />
